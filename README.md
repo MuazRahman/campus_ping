@@ -98,7 +98,7 @@ flutter run --dart-define=MOCK_DELAY_MS=500 --dart-define=MOCK_SAVE_DELAY_MS=300
 ```bash
 dart format .
 flutter analyze                       # expects: No issues found!
-flutter test                           # 71 unit / widget / integration / localization tests
+flutter test                           # 72 unit / widget / integration / localization tests
 ```
 
 ---
@@ -296,7 +296,7 @@ the debug sheet → Retry → pull-to-refresh → switch to Bangla → switch th
 
 ## 12. Test coverage
 
-`flutter test` runs 71 tests:
+`flutter test` runs 72 tests:
 
 - **Core**: time parsing, relative labels, invalid input.
 - **Integration**: the real provider graph (bundled asset → mock API → Dio

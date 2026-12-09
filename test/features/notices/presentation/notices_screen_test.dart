@@ -153,6 +153,32 @@ void main() {
     expect(repository.refreshCalls, 1);
   });
 
+  testWidgets('filter pills keep their intrinsic width and wrap on a phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await pumpNotices(tester, FakeNoticeRepository());
+
+    Finder pillFor(String label) => find
+        .ancestor(of: find.text(label), matching: find.byType(Material))
+        .first;
+
+    // Regression: a Container with `alignment` stretched every pill to the
+    // full row width.
+    expect(tester.getSize(pillFor('All')).width, lessThan(150));
+    expect(tester.getSize(pillFor('Unread (2)')).width, lessThan(220));
+
+    // Five pills cannot fit on one 390 px row, so General wraps below All.
+    expect(
+      tester.getTopLeft(pillFor('General')).dy,
+      greaterThan(tester.getTopLeft(pillFor('All')).dy),
+    );
+  });
+
   testWidgets('Bangla locale renders localized content', (tester) async {
     await pumpNotices(
       tester,
