@@ -1,0 +1,126 @@
+{
+  "server_time": "2026-12-09T10:00:00Z",
+  "notices": [
+    {
+      "id": "n_001",
+      "category": "classes",
+      "title_en": "Class rescheduled",
+      "title_bn": "ক্লাসের সময় পরিবর্তন",
+      "body_en": "Tomorrow's Math class moves from 4 PM to 5 PM.",
+      "body_bn": "আগামীকালের গণিত ক্লাস বিকাল ৪টার বদলে ৫টায় হবে।",
+      "published_at": "09:45:00",
+      "is_read": false
+    },
+    {
+      "id": "n_002",
+      "category": "general",
+      "title_en": "Holiday notice",
+      "title_bn": "ছুটির বিজ্ঞপ্তি",
+      "body_en": "Classes will be off on Monday for the national holiday.",
+      "body_bn": "জাতীয় ছুটির কারণে সোমবার ক্লাস বন্ধ থাকবে।",
+      "published_at": "11:59:59",
+      "is_read": true
+    },
+    {
+      "id": "n_003",
+      "category": "exams",
+      "title_en": "Exam reminder",
+      "title_bn": "পরীক্ষার অনুস্মারক",
+      "body_en": "Model Test 2 starts tomorrow at 10 AM. Be ready 10 minutes early.",
+      "body_bn": "মডেল টেস্ট ২ আগামীকাল সকাল ১০টায় শুরু হবে। ১০ মিনিট আগে প্রস্তুত থাকুন।",
+      "published_at": "16:00:01",
+      "is_read": false
+    },
+    {
+      "id": "n_004",
+      "category": "general",
+      "title_en": "App update available",
+      "title_bn": "অ্যাপের নতুন সংস্করণ এসেছে",
+      "body_en": "Update the app to get the latest fixes and features.",
+      "body_bn": "সর্বশেষ ফিক্স ও ফিচার পেতে অ্যাপ আপডেট করুন।",
+      "published_at": "17:30:00",
+      "is_read": true
+    },
+    {
+      "id": "n_005",
+      "category": "classes",
+      "title_en": "Live class recording available",
+      "title_bn": "লাইভ ক্লাস রেকর্ডিং পাওয়া যাচ্ছে",
+      "body_en": "Yesterday's English class recording is now available.",
+      "body_bn": "গতকালের ইংরেজি ক্লাসের রেকর্ডিং এখন পাওয়া যাচ্ছে।",
+      "published_at": "19:00:00",
+      "is_read": true
+    },
+    {
+      "id": "n_006",
+      "category": "general",
+      "title_en": "Library closed for maintenance",
+      "title_bn": "রক্ষণাবেক্ষণের জন্য লাইব্রেরি বন্ধ",
+      "body_en": "The school library will stay closed this afternoon for maintenance.",
+      "body_bn": "রক্ষণাবেক্ষণের জন্য আজ বিকেলে স্কুল লাইব্রেরি বন্ধ থাকবে।",
+      "published_at": "08:15:00",
+      "is_read": false
+    },
+    {
+      "id": "n_007",
+      "category": "exams",
+      "title_en": "Admit card download starts",
+      "title_bn": "প্রবেশপত্র ডাউনলোড শুরু",
+      "body_en": "Admit cards for Model Test 2 are available now. Download and print yours before Friday.",
+      "body_bn": "মডেল টেস্ট ২-এর প্রবেশপত্র এখন পাওয়া যাচ্ছে। শুক্রবারের আগে নিজের প্রবেশপত্র ডাউনলোড করে ছাপা নিন।",
+      "published_at": "12:30:00",
+      "is_read": false
+    },
+    {
+      "id": "n_008",
+      "category": "classes",
+      "title_en": "Science lab shifted to Room 204",
+      "title_bn": "বিজ্ঞান ল্যাব ২০৪ নম্বর ঘরে সরানো হয়েছে",
+      "body_en": "Today's science lab will be held in Room 204 instead of the main lab.",
+      "body_bn": "আজকের বিজ্ঞান ল্যাব মূল ল্যাবের বদলে ২০৪ নম্বর ঘরে অনুষ্ঠিত হবে।",
+      "published_at": "13:10:00",
+      "is_read": true
+    },
+    {
+      "id": "n_009",
+      "category": "general",
+      "title_en": "Semester fee deadline extended",
+      "title_bn": "সেমিস্টার ফি পরিশোধের সময়সীমা বাড়ানো হয়েছে",
+      "body_en": "The semester fee deadline is extended to the 20th of this month.",
+      "body_bn": "সেমিস্টার ফি পরিশোধের সময়সীমা এ মাসের ২০ তারিখ পর্যন্ত বাড়ানো হয়েছে।",
+      "published_at": "15:45:00",
+      "is_read": false
+    },
+    {
+      "id": "n_010",
+      "category": "exams",
+      "title_en": "Parent-teacher meeting on Friday",
+      "title_bn": "শুক্রবার অভিভাবক-শিক্ষক সভা",
+      "body_en": "A parent-teacher meeting will be held on Friday at 3 PM in the school hall.",
+      "body_bn": "শুক্রবার বিকাল ৩টায় স্কুল হলরুমে অভিভাবক-শিক্ষক সভা অনুষ্ঠিত হবে।",
+      "published_at": "18:20:00",
+      "is_read": true
+    },
+    {
+      "id": "n_011",
+      "category": "classes",
+      "title_en": "Coding club registration open",
+      "title_bn": "কোডিং ক্লাব নিবন্ধন চলছে",
+      "body_en": "Registration for the coding club is open until Sunday. Join the orientation to learn more.",
+      "body_bn": "কোডিং ক্লাবের নিবন্ধন রবিবার পর্যন্ত চলবে। বিস্তারিত জানতে ওরিয়েন্টেশনে যোগ দিন।",
+      "published_at": "20:05:00",
+      "is_read": false,
+      "attachment_url": "https://school.example.com/coding-club"
+    },
+    {
+      "id": "n_012",
+      "category": "general",
+      "title_en": "Campus Wi-Fi maintenance tonight",
+      "title_bn": "রাতে ক্যাম্পাস ওয়াই-ফাই রক্ষণাবেক্ষণ",
+      "body_en": "Campus Wi-Fi will be unavailable from 11 PM to 1 AM tonight.",
+      "body_bn": "আজ রাত ১১টা থেকে ১টা পর্যন্ত ক্যাম্পাস ওয়াই-ফাই বন্ধ থাকবে।",
+      "published_at": "21:40:00",
+      "is_read": true
+    }
+  ]
+}
