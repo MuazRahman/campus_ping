@@ -28,6 +28,15 @@ class MarkNoticeAsRead {
   Future<void> call(String id) => _repository.markNoticeAsRead(id);
 }
 
+/// Mark one notice as unread.
+class MarkNoticeAsUnread {
+  const MarkNoticeAsUnread(this._repository);
+
+  final NoticeRepository _repository;
+
+  Future<void> call(String id) => _repository.markNoticeAsUnread(id);
+}
+
 /// Mark every given notice as read in a single bulk operation.
 class MarkAllAsRead {
   const MarkAllAsRead(this._repository);
@@ -43,10 +52,12 @@ class NoticeUseCases {
     : getNotices = GetNotices(repository),
       refreshNotices = RefreshNotices(repository),
       markNoticeAsRead = MarkNoticeAsRead(repository),
+      markNoticeAsUnread = MarkNoticeAsUnread(repository),
       markAllAsRead = MarkAllAsRead(repository);
 
   final GetNotices getNotices;
   final RefreshNotices refreshNotices;
   final MarkNoticeAsRead markNoticeAsRead;
+  final MarkNoticeAsUnread markNoticeAsUnread;
   final MarkAllAsRead markAllAsRead;
 }

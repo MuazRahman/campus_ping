@@ -63,6 +63,28 @@ void main() {
     expect(flags['n_007'], isTrue);
   });
 
+  test(
+    'unread state persists through the real storage implementation',
+    () async {
+      final useCases = container.read(noticeUseCasesProvider);
+
+      await useCases.markNoticeAsUnread('n_002');
+
+      expect(
+        container.read(localStorageProvider).readFlags()['n_002'],
+        isFalse,
+      );
+
+      final restarted = createContainer();
+      addTearDown(restarted.dispose);
+      final notices = await restarted.read(noticeUseCasesProvider).getNotices();
+      expect(
+        notices.firstWhere((notice) => notice.id == 'n_002').isRead,
+        isFalse,
+      );
+    },
+  );
+
   test('read state survives a restart (fresh provider container)', () async {
     await container.read(noticeUseCasesProvider).markNoticeAsRead('n_001');
 

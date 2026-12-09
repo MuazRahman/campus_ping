@@ -72,12 +72,38 @@ void main() {
     expect(byId(notices, 'n_001').isRead, isTrue);
   });
 
+  test('saving a notice as unread persists the false flag', () async {
+    await repository.markNoticeAsUnread('n_002');
+
+    expect(storage.readFlags()['n_002'], isFalse);
+    final notices = await repository.getNotices();
+    expect(byId(notices, 'n_002').isRead, isFalse);
+  });
+
   test('failed single save throws a save failure and keeps flags', () async {
     controls.failNextSingleSave = true;
 
     await expectLater(
       repository.markNoticeAsRead('n_001'),
-      throwsA(isA<Failure>().having((f) => f.kind, 'kind', FailureKind.save)),
+      throwsA(
+        isA<Failure>()
+            .having((f) => f.kind, 'kind', FailureKind.save)
+            .having((f) => f.targetRead, 'targetRead', true),
+      ),
+    );
+    expect(storage.readFlags(), isEmpty);
+  });
+
+  test('failed unread save throws and keeps the previous flags', () async {
+    controls.failNextSingleSave = true;
+
+    await expectLater(
+      repository.markNoticeAsUnread('n_002'),
+      throwsA(
+        isA<Failure>()
+            .having((f) => f.kind, 'kind', FailureKind.save)
+            .having((f) => f.targetRead, 'targetRead', false),
+      ),
     );
     expect(storage.readFlags(), isEmpty);
   });

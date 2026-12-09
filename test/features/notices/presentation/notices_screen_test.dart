@@ -80,6 +80,65 @@ void main() {
     expect(find.text('NEW'), findsOneWidget);
   });
 
+  testWidgets('swiping right marks read and Undo reverts it', (tester) async {
+    await pumpNotices(tester, FakeNoticeRepository());
+
+    await tester.drag(
+      find.byKey(const ValueKey<String>('swipe_n_001')),
+      const Offset(600, 0),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Marked as read'), findsOneWidget);
+    expect(find.text('UNDO'), findsOneWidget);
+    expect(find.text('Unread (1)'), findsOneWidget);
+
+    await tester.tap(find.text('UNDO'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unread (2)'), findsOneWidget);
+    expect(find.text('NEW'), findsNWidgets(2));
+  });
+
+  testWidgets('swiping left marks a notice unread', (tester) async {
+    await pumpNotices(tester, FakeNoticeRepository());
+
+    await tester.drag(
+      find.byKey(const ValueKey<String>('swipe_n_002')),
+      const Offset(-600, 0),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Marked as unread'), findsOneWidget);
+    expect(find.text('UNDO'), findsOneWidget);
+    expect(find.text('Unread (3)'), findsOneWidget);
+    expect(find.text('NEW'), findsNWidgets(3));
+  });
+
+  testWidgets('failed unread save rolls back and Retry applies it', (
+    tester,
+  ) async {
+    final repository = FakeNoticeRepository()..failUnreadSaveIds.add('n_002');
+    await pumpNotices(tester, repository);
+
+    await tester.drag(
+      find.byKey(const ValueKey<String>('swipe_n_002')),
+      const Offset(-600, 0),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text("Couldn't mark as unread"), findsOneWidget);
+    expect(find.text('RETRY'), findsOneWidget);
+    expect(find.text('Unread (2)'), findsOneWidget);
+
+    repository.failUnreadSaveIds.clear();
+    await tester.tap(find.text('RETRY'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unread (3)'), findsOneWidget);
+    expect(find.text('NEW'), findsNWidgets(3));
+  });
+
   testWidgets('mark all read clears every badge and hides the action', (
     tester,
   ) async {

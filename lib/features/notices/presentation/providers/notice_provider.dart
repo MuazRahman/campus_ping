@@ -103,8 +103,30 @@ class NoticeNotifier extends _$NoticeNotifier {
     if (notice != null &&
         notice.isUnread &&
         !state.pendingSaveIds.contains(id)) {
-      unawaited(_markRead(id));
+      unawaited(_setRead(id, true));
     }
+  }
+
+  /// Applies a directional swipe (right = read, left = unread).
+  ///
+  /// Returns `true` only when the state actually changed and the mock save
+  /// succeeded, so the UI knows whether to offer Undo. Repeated swipes during
+  /// an in-flight save and no-op directions are ignored.
+  Future<bool> setReadFromSwipe(String id, bool isRead) async {
+    if (state.bulkSaveInProgress || state.pendingSaveIds.contains(id)) {
+      return false;
+    }
+    final notice = _findNotice(id);
+    if (notice == null || notice.isRead == isRead) return false;
+    return _setRead(id, isRead);
+  }
+
+  /// Reverts a successful swipe, but only while the notice still shows the
+  /// state that swipe produced.
+  Future<void> undoSwipe(String id, bool appliedRead) async {
+    final notice = _findNotice(id);
+    if (notice == null || notice.isRead != appliedRead) return;
+    await setReadFromSwipe(id, !appliedRead);
   }
 
   /// Optimistically marks every unread notice as read, with full rollback.
@@ -158,7 +180,7 @@ class NoticeNotifier extends _$NoticeNotifier {
       case FailureKind.save:
         final id = failure.noticeId;
         if (id != null) {
-          await _markRead(id);
+          await _setRead(id, failure.targetRead ?? true);
         } else {
           await load();
         }
@@ -177,23 +199,49 @@ class NoticeNotifier extends _$NoticeNotifier {
     state = state.copyWith(failure: null);
   }
 
-  Future<void> _markRead(String id) async {
+  Future<bool> _setRead(String id, bool isRead) async {
+    final notice = _findNotice(id);
+    if (notice == null || notice.isRead == isRead) return false;
+
+    final previousRead = notice.isRead;
     final epoch = (_saveEpochs[id] ?? 0) + 1;
     _saveEpochs[id] = epoch;
     final bulkEpochAtStart = _bulkEpoch;
 
     state = state.copyWith(
-      notices: _withRead(id, true),
+      notices: _withRead(id, isRead),
       pendingSaveIds: <String>{...state.pendingSaveIds, id},
       failure: null,
     );
 
     try {
-      await ref.read(noticeUseCasesProvider).markNoticeAsRead(id);
+      final useCases = ref.read(noticeUseCasesProvider);
+      if (isRead) {
+        await useCases.markNoticeAsRead(id);
+      } else {
+        await useCases.markNoticeAsUnread(id);
+      }
+      return ref.mounted && _saveEpochs[id] == epoch;
     } on Failure catch (failure) {
-      _rollbackIfLatest(id, epoch, bulkEpochAtStart, failure.cause);
+      _rollbackIfLatest(
+        id,
+        epoch,
+        bulkEpochAtStart,
+        previousRead,
+        isRead,
+        failure.cause,
+      );
+      return false;
     } catch (error) {
-      _rollbackIfLatest(id, epoch, bulkEpochAtStart, error);
+      _rollbackIfLatest(
+        id,
+        epoch,
+        bulkEpochAtStart,
+        previousRead,
+        isRead,
+        error,
+      );
+      return false;
     } finally {
       if (ref.mounted && _saveEpochs[id] == epoch) {
         state = state.copyWith(
@@ -207,6 +255,8 @@ class NoticeNotifier extends _$NoticeNotifier {
     String id,
     int epoch,
     int bulkEpochAtStart,
+    bool previousRead,
+    bool targetRead,
     Object? cause,
   ) {
     if (!ref.mounted) return;
@@ -215,8 +265,13 @@ class NoticeNotifier extends _$NoticeNotifier {
     if (!noNewerSingleSave || !noNewerBulkSave) return;
 
     state = state.copyWith(
-      notices: _withRead(id, false),
-      failure: Failure(FailureKind.save, noticeId: id, cause: cause),
+      notices: _withRead(id, previousRead),
+      failure: Failure(
+        FailureKind.save,
+        noticeId: id,
+        targetRead: targetRead,
+        cause: cause,
+      ),
     );
   }
 

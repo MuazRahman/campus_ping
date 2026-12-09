@@ -64,11 +64,14 @@ class FakeNoticeRepository implements NoticeRepository {
   Duration? bulkDelay;
 
   final Set<String> failSaveIds = <String>{};
+  final Set<String> failUnreadSaveIds = <String>{};
   final List<String> savedIds = <String>[];
+  final List<String> savedUnreadIds = <String>[];
 
   int loadCalls = 0;
   int refreshCalls = 0;
   int saveCalls = 0;
+  int unreadCalls = 0;
   int bulkCalls = 0;
 
   @override
@@ -91,7 +94,17 @@ class FakeNoticeRepository implements NoticeRepository {
     savedIds.add(id);
     if (saveDelay != null) await Future<void>.delayed(saveDelay!);
     if (failSaveIds.contains(id)) {
-      throw Failure(FailureKind.save, noticeId: id);
+      throw Failure(FailureKind.save, noticeId: id, targetRead: true);
+    }
+  }
+
+  @override
+  Future<void> markNoticeAsUnread(String id) async {
+    unreadCalls++;
+    savedUnreadIds.add(id);
+    if (saveDelay != null) await Future<void>.delayed(saveDelay!);
+    if (failUnreadSaveIds.contains(id) || failSaveIds.contains(id)) {
+      throw Failure(FailureKind.save, noticeId: id, targetRead: false);
     }
   }
 

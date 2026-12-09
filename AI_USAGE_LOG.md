@@ -201,6 +201,30 @@ verbatim, in order, and each was answered against the existing code.
   visibility) and re-checked the release build at 390×844 in light theme.
 - `dart format .`, `flutter analyze` (clean) and `flutter test` (80 passing).
 
+### Follow-up 8
+
+> Swipe to mark read or unread with undo. is this implemented
+>
+> yes with directional swip not toggle button
+
+**What the AI produced**
+
+- Confirmed FR-21 (optional in the brief) was not implemented and listed the
+  layers it would touch.
+- Added `markNoticeAsUnread` end to end: repository + use case, a
+  `POST /notices/{id}/unread` mock route, and a persisted `false` flag.
+- Refactored the controller's single-read path into `_setRead(id, isRead)` with
+  the same epoch, rollback and Retry guarantees, then added
+  `setReadFromSwipe` (no-op and in-flight guards) and `undoSwipe`.
+- Added `SwipeableNotice` (Dismissible): right = read, left = unread, the card
+  snaps back, no-op directions are silent, and each card exposes only the
+  applicable accessibility action. Successful swipes show an Undo snackbar;
+  failures roll back and offer Retry with the original direction preserved.
+- Added en/bn keys for the swipe labels, Undo, and both failure messages.
+- Added data, controller and widget tests for both directions, Undo, no-op
+  swipes, in-flight protection, failed saves and persistence.
+- `dart format .`, `flutter analyze` (clean) and `flutter test` (93 passing).
+
 ---
 
 ## Notes on AI involvement

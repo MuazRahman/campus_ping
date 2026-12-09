@@ -38,9 +38,9 @@ class NoticeRemoteDataSource {
     }
   }
 
-  Future<void> markNoticeAsRead(String id) async {
+  Future<void> setNoticeRead(String id, {required bool isRead}) async {
     try {
-      await _dio.post<dynamic>('/notices/$id/read');
+      await _dio.post<dynamic>('/notices/$id/${isRead ? 'read' : 'unread'}');
     } on DioException catch (error) {
       throw _toAppException(error);
     }

@@ -77,22 +77,28 @@ class NoticeMockApi implements MockApiHandler {
       });
     }
 
-    final singleRead = RegExp(r'^/notices/([^/]+)/read$').firstMatch(path);
-    if (method == 'POST' && singleRead != null) {
+    final singleSave = RegExp(r'^/notices/([^/]+)/(read|unread)$')
+        .firstMatch(path);
+    if (method == 'POST' && singleSave != null) {
       await _delay(saveDelay);
       if (controls.failNextSingleSave) {
         controls.failNextSingleSave = false;
         return _failure();
       }
-      final id = singleRead.group(1)!;
+      final id = singleSave.group(1)!;
+      final isRead = singleSave.group(2) == 'read';
       final exists = _notices!.any((notice) => notice['id'] == id);
       if (!exists) {
         return const MockApiResult(404, <String, dynamic>{
           'message': 'Notice not found',
         });
       }
-      _readIds.add(id);
-      return MockApiResult(200, <String, dynamic>{'id': id, 'is_read': true});
+      if (isRead) {
+        _readIds.add(id);
+      } else {
+        _readIds.remove(id);
+      }
+      return MockApiResult(200, <String, dynamic>{'id': id, 'is_read': isRead});
     }
 
     if (method == 'POST' && path == '/notices/read-all') {

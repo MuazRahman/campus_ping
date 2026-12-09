@@ -31,13 +31,31 @@ abstract final class AppSnackbar {
   static void showSaveFailure(
     BuildContext context, {
     required bool isRefresh,
+    required bool isUnread,
     required VoidCallback onRetry,
+  }) {
+    final messageKey = isRefresh
+        ? 'refresh_failed'
+        : (isUnread ? 'save_unread_failed' : 'save_failed');
+    show(
+      context: context,
+      message: messageKey.tr(),
+      actionLabel: 'retry'.tr(),
+      onAction: onRetry,
+    );
+  }
+
+  /// Confirms a swipe read-state change and offers Undo.
+  static void showReadStatus(
+    BuildContext context, {
+    required bool isRead,
+    required VoidCallback onUndo,
   }) {
     show(
       context: context,
-      message: (isRefresh ? 'refresh_failed' : 'save_failed').tr(),
-      actionLabel: 'retry'.tr(),
-      onAction: onRetry,
+      message: (isRead ? 'marked_read' : 'marked_unread').tr(),
+      actionLabel: 'undo'.tr(),
+      onAction: onUndo,
     );
   }
 }

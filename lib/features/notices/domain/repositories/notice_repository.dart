@@ -11,6 +11,9 @@ abstract interface class NoticeRepository {
   /// Persists and remotely saves a single read flag.
   Future<void> markNoticeAsRead(String id);
 
+  /// Persists and remotely saves a single unread flag.
+  Future<void> markNoticeAsUnread(String id);
+
   /// Saves read flags for [ids] in one bulk operation.
   Future<void> markAllAsRead(List<String> ids);
 }

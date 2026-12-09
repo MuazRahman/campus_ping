@@ -44,19 +44,39 @@ class NoticeRepositoryImpl implements NoticeRepository {
   }
 
   @override
-  Future<void> markNoticeAsRead(String id) async {
+  Future<void> markNoticeAsRead(String id) => _setRead(id, isRead: true);
+
+  @override
+  Future<void> markNoticeAsUnread(String id) => _setRead(id, isRead: false);
+
+  Future<void> _setRead(String id, {required bool isRead}) async {
     try {
       // Persist only after the server accepts the change: a failed save must
       // leave the previously stored state untouched.
-      await _remote.markNoticeAsRead(id);
-      final flags = _local.readFlags()..[id] = true;
+      await _remote.setNoticeRead(id, isRead: isRead);
+      final flags = _local.readFlags()..[id] = isRead;
       await _local.saveReadFlags(flags);
     } on Failure catch (failure) {
-      throw Failure(FailureKind.save, noticeId: id, cause: failure.cause);
+      throw Failure(
+        FailureKind.save,
+        noticeId: id,
+        targetRead: isRead,
+        cause: failure.cause,
+      );
     } on AppException catch (error) {
-      throw Failure(FailureKind.save, noticeId: id, cause: error);
+      throw Failure(
+        FailureKind.save,
+        noticeId: id,
+        targetRead: isRead,
+        cause: error,
+      );
     } catch (error) {
-      throw Failure(FailureKind.storage, noticeId: id, cause: error);
+      throw Failure(
+        FailureKind.storage,
+        noticeId: id,
+        targetRead: isRead,
+        cause: error,
+      );
     }
   }
 

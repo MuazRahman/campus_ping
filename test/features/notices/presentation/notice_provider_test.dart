@@ -107,7 +107,105 @@ void main() {
     expect(state.unreadCount, 2);
     expect(state.failure?.kind, FailureKind.save);
     expect(state.failure?.noticeId, 'n_001');
+    expect(state.failure?.targetRead, isTrue);
     expect(state.pendingSaveIds, isEmpty);
+  });
+
+  test('swiping right marks an unread notice read', () async {
+    await start();
+    final notifier = container.read(noticeProvider.notifier);
+
+    final applied = await notifier.setReadFromSwipe('n_001', true);
+
+    expect(applied, isTrue);
+    expect(byId('n_001').isRead, isTrue);
+    expect(container.read(noticeProvider).unreadCount, 1);
+    expect(repository.saveCalls, 1);
+    expect(repository.savedIds, <String>['n_001']);
+  });
+
+  test('swiping left marks a read notice unread', () async {
+    await start();
+    final notifier = container.read(noticeProvider.notifier);
+
+    final applied = await notifier.setReadFromSwipe('n_002', false);
+
+    expect(applied, isTrue);
+    expect(byId('n_002').isRead, isFalse);
+    expect(container.read(noticeProvider).unreadCount, 3);
+    expect(repository.unreadCalls, 1);
+    expect(repository.savedUnreadIds, <String>['n_002']);
+  });
+
+  test('swiping in a no-op direction saves nothing', () async {
+    await start();
+    final notifier = container.read(noticeProvider.notifier);
+
+    expect(await notifier.setReadFromSwipe('n_001', true), isTrue);
+    expect(await notifier.setReadFromSwipe('n_001', true), isFalse);
+    expect(await notifier.setReadFromSwipe('n_002', false), isTrue);
+    expect(await notifier.setReadFromSwipe('n_002', false), isFalse);
+
+    expect(repository.saveCalls, 1);
+    expect(repository.unreadCalls, 1);
+  });
+
+  test('failed unread save rolls back and retry applies the target', () async {
+    repository.failUnreadSaveIds.add('n_002');
+    await start();
+    final notifier = container.read(noticeProvider.notifier);
+
+    final applied = await notifier.setReadFromSwipe('n_002', false);
+
+    expect(applied, isFalse);
+    expect(byId('n_002').isRead, isTrue);
+    final failed = container.read(noticeProvider);
+    expect(failed.failure?.kind, FailureKind.save);
+    expect(failed.failure?.targetRead, isFalse);
+    expect(failed.pendingSaveIds, isEmpty);
+
+    repository.failUnreadSaveIds.clear();
+    await notifier.retry();
+    await pumpEventQueue();
+
+    expect(byId('n_002').isRead, isFalse);
+    expect(container.read(noticeProvider).failure, isNull);
+    expect(repository.unreadCalls, 2);
+  });
+
+  test('undo reverts a successful swipe', () async {
+    await start();
+    final notifier = container.read(noticeProvider.notifier);
+
+    expect(await notifier.setReadFromSwipe('n_001', true), isTrue);
+    await notifier.undoSwipe('n_001', true);
+
+    expect(byId('n_001').isRead, isFalse);
+    expect(repository.savedIds, <String>['n_001']);
+    expect(repository.savedUnreadIds, <String>['n_001']);
+  });
+
+  test('swipe is ignored while the notice has a save in flight', () async {
+    final controlled = ControlledRepository();
+    repository = controlled;
+    container = ProviderContainer.test(
+      overrides: <Object>[
+        noticeRepositoryProvider.overrideWithValue(controlled),
+      ].cast(),
+    );
+    container.listen(noticeProvider, (_, _) {});
+    await pumpEventQueue();
+
+    final notifier = container.read(noticeProvider.notifier);
+    final first = notifier.setReadFromSwipe('n_001', true);
+    await pumpEventQueue();
+
+    expect(await notifier.setReadFromSwipe('n_001', false), isFalse);
+
+    controlled.singleSave.completeError(
+      const Failure(FailureKind.save, noticeId: 'n_001', targetRead: true),
+    );
+    expect(await first, isFalse);
   });
 
   test('retry after a failed save marks the notice read', () async {

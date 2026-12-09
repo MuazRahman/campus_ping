@@ -40,9 +40,20 @@ class NoticesScreen extends ConsumerWidget {
       AppSnackbar.showSaveFailure(
         context,
         isRefresh: failure.kind == FailureKind.refresh,
+        isUnread: failure.targetRead == false,
         onRetry: controller.retry,
       );
     });
+
+    Future<void> handleSwipe(String id, bool isRead) async {
+      final applied = await controller.setReadFromSwipe(id, isRead);
+      if (!applied || !context.mounted) return;
+      AppSnackbar.showReadStatus(
+        context,
+        isRead: isRead,
+        onUndo: () => controller.undoSwipe(id, isRead),
+      );
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -67,7 +78,11 @@ class NoticesScreen extends ConsumerWidget {
               ),
             ),
             Expanded(
-              child: _NoticesBody(state: state, controller: controller),
+              child: _NoticesBody(
+                state: state,
+                controller: controller,
+                onSwipe: handleSwipe,
+              ),
             ),
           ],
         ),
@@ -77,10 +92,15 @@ class NoticesScreen extends ConsumerWidget {
 }
 
 class _NoticesBody extends StatelessWidget {
-  const _NoticesBody({required this.state, required this.controller});
+  const _NoticesBody({
+    required this.state,
+    required this.controller,
+    required this.onSwipe,
+  });
 
   final NoticeState state;
   final NoticeNotifier controller;
+  final Future<void> Function(String id, bool isRead) onSwipe;
 
   @override
   Widget build(BuildContext context) {
@@ -115,6 +135,7 @@ class _NoticesBody extends StatelessWidget {
             notices: state.visibleNotices,
             expandedNoticeId: state.expandedNoticeId,
             onNoticeTap: controller.toggleExpanded,
+            onSwipe: onSwipe,
           ),
         );
     }

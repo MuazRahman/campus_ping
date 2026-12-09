@@ -18,7 +18,7 @@ automatic rollback when a save fails.
 | 12 notices, English + Bangla | `assets/data/notices.json` (5 brief seeds + 7 fictional) |
 | All / Unread filters, live unread count | `NoticeFilterChips`, `NoticeState.unreadCount` |
 | Expand in place, no detail route | `NoticeCard` + `AnimatedSize`; only one card open at a time |
-| Optimistic mark-as-read on open | `NoticeNotifier.toggleExpanded` → `_markRead` |
+| Optimistic mark-as-read on open | `NoticeNotifier.toggleExpanded` → `_setRead` |
 | Mark all read (optimistic) | `NoticeNotifier.markAllAsRead`, disabled while in flight |
 | Single + bulk rollback | Snapshot restore on failure |
 | Retry from snackbar | `FailureKind`-aware `NoticeNotifier.retry` |
@@ -36,6 +36,10 @@ automatic rollback when a save fails.
 ### Bonus (implemented)
 
 - **Category filter chips** (All / Unread / Classes / Exams / General) — FR-20.
+- **Directional swipe** — FR-21, optional in the brief. Swipe right to mark a
+  notice read, swipe left to mark it unread. The action is optimistic with the
+  same rollback/Retry guarantees as a tap, and a successful swipe shows an
+  **Undo** snackbar that restores the previous state.
 - **Attachment chip** with tooltip for notices carrying a URL — FR-22.
 - **Debug bottom sheet** for exercising every failure state without code changes.
 - **Settings menu (⋮)** in the header for switching theme (System / Light / Dark)
@@ -101,7 +105,7 @@ flutter run --dart-define=MOCK_DELAY_MS=500 --dart-define=MOCK_SAVE_DELAY_MS=300
 ```bash
 dart format .
 flutter analyze                       # expects: No issues found!
-flutter test                           # 80 unit / widget / integration / localization tests
+flutter test                           # 93 unit / widget / integration / localization tests
 ```
 
 ---
@@ -160,8 +164,8 @@ the concrete data classes.
   `unreadCount`, `visibleNotices`, `canMarkAllRead`, `isGeneralEmpty`,
   `isUnreadEmpty`.
 - Widgets call controller methods only (`load`, `refresh`, `selectFilter`,
-  `toggleExpanded`, `markAllAsRead`, `retry`); business rules never live in the
-  widget tree.
+  `toggleExpanded`, `setReadFromSwipe`, `undoSwipe`, `markAllAsRead`, `retry`);
+  business rules never live in the widget tree.
 
 ### Optimistic updates and rollback
 
@@ -174,6 +178,13 @@ the concrete data classes.
    saves. Each save carries an epoch; a stale failure cannot roll back a newer
    bulk success, and a bulk snapshot rollback is only applied by the latest bulk
    operation.
+5. Swipes use the same path with an explicit target state:
+   `setReadFromSwipe(id, isRead)` ignores no-ops and in-flight saves, applies the
+   flip optimistically, and on success returns `true` so the screen can show the
+   **Undo** snackbar. Undo only reverts if the notice still shows the state that
+   swipe produced, so a later change is never clobbered. A failed swipe rolls
+   back and exposes a `save` failure whose `targetRead` lets Retry re-apply the
+   exact direction.
 
 ---
 
@@ -191,6 +202,7 @@ Endpoints served by `NoticeMockApi`:
 |---|---|---|
 | `GET` | `/notices` | Returns the 12 seeded notices + `server_time`; supports `?filter=unread` |
 | `POST` | `/notices/{id}/read` | Marks one notice read; `404` for unknown ids |
+| `POST` | `/notices/{id}/unread` | Marks one notice unread; `404` for unknown ids |
 | `POST` | `/notices/read-all` | Marks all notices read; returns `{ "updated": n }` |
 
 The fake API keeps an in-memory `_readIds` set for the process lifetime,
@@ -261,7 +273,15 @@ choice is persisted by Easy Localization.
     wireframe's custom header is preserved, the app keeps its single route, and
     the system theme/locale remain the default until the student explicitly
     chooses otherwise.
-12. **Light palette tuned for readable contrast.** The brief's starting
+12. **Directional swipe instead of a toggle.** Right always means read and left
+    always means unread, matching the physical gesture to the intent. The
+    direction mapping never changes mid-animation, no-op directions snap back
+    silently, and every card keeps the same gesture map while a save is in
+    flight. The card is never dismissed; it always returns to the list.
+13. **Directional swipe lives beside tap, not instead of it.** Tapping still
+    expands and marks read, so the mandatory flow is untouched; swipe is an
+    additive, optional path routed through the same controller guarantees.
+14. **Light palette tuned for readable contrast.** The brief's starting
     secondary grey (`#98A2B3`) is only ~2.6:1 on white, which made read titles,
     metadata and icons look washed out. It is darkened to `#5B6B76` (≥4.5:1 on
     every light surface), the page background is lightly tinted so white cards
@@ -271,9 +291,8 @@ choice is persisted by Easy Localization.
 
 ## 9. What was intentionally cut
 
-- **Swipe to mark read/unread with undo (FR-21)** — optional; the mandatory
-  read flow and bulk action already demonstrate optimistic behaviour. Adding a
-  second mutation path would increase rollback complexity for little value.
+- ~~**Swipe to mark read/unread with undo (FR-21)**~~ — implemented after the
+  first delivery; see the directional swipe note in §1 and §8.
 - **Separate notice detail screen** — explicitly forbidden by the brief.
 - **Notice images, search, pagination, push notifications** — out of scope.
 - **Localization beyond English/Bangla** — not required.
@@ -281,7 +300,6 @@ choice is persisted by Easy Localization.
 
 ## 10. What I would do with more time
 
-- Swipe actions with Undo plus drag-to-refresh consistency across filters.
 - Per-filter empty states ("No exam notices") instead of the generic state.
 - Golden tests for light/dark and en/bn at phone size, wired into CI.
 - Integration tests that cold-start the app to prove persistence end-to-end.
@@ -306,15 +324,16 @@ choice is persisted by Easy Localization.
 Required screenshots: default list, expanded card, save-failed snackbar,
 loading skeleton, general empty, error, unread empty, light theme, dark theme,
 English, Bangla. Suggested flow for the recording: cold start → skeleton →
-list → expand an unread notice → mark all read → trigger a save failure with
-the debug sheet → Retry → pull-to-refresh → open the ⋮ menu → switch to
-Bangla → switch theme (Light/Dark).
+list → expand an unread notice → swipe right to mark read and Undo → swipe left
+to mark unread → mark all read → trigger a save failure with the debug sheet →
+Retry → pull-to-refresh → open the ⋮ menu → switch to Bangla → switch theme
+(Light/Dark).
 
 ---
 
 ## 12. Test coverage
 
-`flutter test` runs 80 tests:
+`flutter test` runs 93 tests:
 
 - **Core**: time parsing, relative labels, invalid input.
 - **Integration**: the real provider graph (bundled asset → mock API → Dio
@@ -322,11 +341,13 @@ Bangla → switch theme (Light/Dark).
   flags and keeps them after a simulated restart (fresh container).
 - **Data**: JSON model mapping, mock API routes/status codes/fail-once
   switches, repository merging, persistence, failure paths, 12-record dataset.
-- **Controller**: load, filters, expansion, optimistic read, single/bulk
-  rollback, retry, duplicate-tap protection, stale-failure guard, empty states.
-- **Widgets**: header, chips, cards, expansion, snackbar + Retry, all five UI
-  states, pull-to-refresh, Bangla rendering, category filtering, and the
-  settings menu (language switches in place, theme override updates state).
+- **Controller**: load, filters, expansion, optimistic read, directional swipe,
+  undo, no-op/in-flight swipe guards, single/bulk rollback, retry, duplicate-tap
+  protection, stale-failure guard, empty states.
+- **Widgets**: header, chips, cards, expansion, snackbar + Retry, swipe right /
+  left with Undo, failed swipe rollback, all five UI states, pull-to-refresh,
+  Bangla rendering, category filtering, and the settings menu (language switches
+  in place, theme override updates state).
 - **Localization**: en/bn key parity, every `.tr()` key exists, no hardcoded
   user-facing `Text('…')` literals.
 - **Theme**: palettes, WCAG AA contrast for light secondary text on every

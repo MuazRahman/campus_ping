@@ -69,6 +69,24 @@ void main() {
     expect(ids, isNot(contains('n_001')));
   });
 
+  test('marking a notice unread is reflected by the next GET', () async {
+    final api = buildApi(MockApiControls());
+
+    final response = await api.handle(
+      method: 'POST',
+      path: '/notices/n_002/unread',
+    );
+    expect(response.statusCode, 200);
+    expect((response.body! as Map)['is_read'], isFalse);
+
+    final unread = await getNotices(api, unreadOnly: true);
+    final ids = <String>[
+      for (final item in (unread.body! as Map)['notices'] as List)
+        (item as Map)['id'] as String,
+    ];
+    expect(ids, contains('n_002'));
+  });
+
   test('read-all reports how many notices were updated', () async {
     final api = buildApi(MockApiControls());
 
