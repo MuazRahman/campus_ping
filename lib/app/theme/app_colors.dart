@@ -36,21 +36,27 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color snackbarAction;
   final Color skeletonBase;
 
-  /// Palette suggested by the assessment brief.
+  /// Light palette based on the assessment brief.
+  ///
+  /// The starting tokens in the brief use a very pale secondary grey and a
+  /// white background with white cards. Both made read notices and metadata
+  /// look washed out, so the secondary grey is darkened to pass WCAG AA on
+  /// every light surface, the page background is slightly tinted, and the card
+  /// border is strengthened. The brand cyan stays unchanged.
   static const AppColors light = AppColors(
     primary: Color(0xFF0891B2),
     onPrimary: Color(0xFFFFFFFF),
     unreadSurface: Color(0xFFE6F6FA),
     textPrimary: Color(0xFF0F2530),
-    textSecondary: Color(0xFF98A2B3),
-    background: Color(0xFFFFFFFF),
+    textSecondary: Color(0xFF5B6B76),
+    background: Color(0xFFF2F5F7),
     card: Color(0xFFFFFFFF),
-    outline: Color(0xFFE3E8EC),
+    outline: Color(0xFFD6E0E7),
     error: Color(0xFFE5484D),
     errorSurface: Color(0xFFFDECEC),
     snackbarBackground: Color(0xFF0F2530),
     snackbarAction: Color(0xFFF5A623),
-    skeletonBase: Color(0xFFE9EEF2),
+    skeletonBase: Color(0xFFE3EAF0),
   );
 
   /// Dark counterparts tuned for contrast and a cyan-tinted unread surface.

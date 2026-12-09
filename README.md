@@ -101,7 +101,7 @@ flutter run --dart-define=MOCK_DELAY_MS=500 --dart-define=MOCK_SAVE_DELAY_MS=300
 ```bash
 dart format .
 flutter analyze                       # expects: No issues found!
-flutter test                           # 78 unit / widget / integration / localization tests
+flutter test                           # 80 unit / widget / integration / localization tests
 ```
 
 ---
@@ -261,6 +261,11 @@ choice is persisted by Easy Localization.
     wireframe's custom header is preserved, the app keeps its single route, and
     the system theme/locale remain the default until the student explicitly
     chooses otherwise.
+12. **Light palette tuned for readable contrast.** The brief's starting
+    secondary grey (`#98A2B3`) is only ~2.6:1 on white, which made read titles,
+    metadata and icons look washed out. It is darkened to `#5B6B76` (≥4.5:1 on
+    every light surface), the page background is lightly tinted so white cards
+    stand out, and the card border is strengthened. The brand cyan is unchanged.
 
 ---
 
@@ -309,7 +314,7 @@ Bangla → switch theme (Light/Dark).
 
 ## 12. Test coverage
 
-`flutter test` runs 78 tests:
+`flutter test` runs 80 tests:
 
 - **Core**: time parsing, relative labels, invalid input.
 - **Integration**: the real provider graph (bundled asset → mock API → Dio
@@ -324,6 +329,7 @@ Bangla → switch theme (Light/Dark).
   settings menu (language switches in place, theme override updates state).
 - **Localization**: en/bn key parity, every `.tr()` key exists, no hardcoded
   user-facing `Text('…')` literals.
-- **Theme**: palettes, contrast separation of unread surfaces, type scale,
-  snackbar colours, default `ThemeMode.system`, and a persisted override that
-  survives a simulated restart.
+- **Theme**: palettes, WCAG AA contrast for light secondary text on every
+  surface, card/background separation, contrast separation of unread surfaces,
+  type scale, snackbar colours, default `ThemeMode.system`, and a persisted
+  override that survives a simulated restart.

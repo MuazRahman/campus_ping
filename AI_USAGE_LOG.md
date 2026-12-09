@@ -186,6 +186,21 @@ verbatim, in order, and each was answered against the existing code.
 - Re-ran `dart format .`, `flutter analyze` (clean) and `flutter test`
   (78 passing).
 
+### Follow-up 7
+
+> in light theme the text, card, icon all are looking fade
+
+**What the AI produced**
+
+- Confirmed the light palette's secondary grey (`#98A2B3`) was only ~2.6:1 on
+  white, and white cards sat on a white background with a near-invisible border.
+- Darkened secondary text to `#5B6B76` (≥4.5:1 on background, card and unread
+  surface), tinted the page background, strengthened the card border and
+  skeleton bars, and kept the brand cyan unchanged.
+- Added contrast tests (secondary text AA on every light surface, card border
+  visibility) and re-checked the release build at 390×844 in light theme.
+- `dart format .`, `flutter analyze` (clean) and `flutter test` (80 passing).
+
 ---
 
 ## Notes on AI involvement
