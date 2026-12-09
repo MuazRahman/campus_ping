@@ -28,7 +28,7 @@ automatic rollback when a save fails.
 | Skeleton loading (5 s) | `NoticeSkeleton`, 5 placeholder cards on initial load, refresh and retry |
 | General empty state | "No notices yet" |
 | Unread empty state | "You're all caught up", filter stays selected |
-| Error state + Retry | `NoticeErrorState` |
+| Error state + Retry | `NoticeErrorState` — shown for mock load failures and for an offline device (airplane mode) |
 | Light + dark, system default | `AppTheme.light` / `.dark`; system by default, persisted override from the header menu |
 | Deterministic debug failures | `MockApiControls` (fail-once, no randomness) |
 | No hardcoded user-facing text | 100 % `easy_localization` keys (enforced by a test) |
@@ -59,6 +59,7 @@ automatic rollback when a save fails.
 | State | `flutter_riverpod` + `riverpod_annotation` code generation |
 | Navigation | `go_router` (single `/notices` route) |
 | Networking | `dio` with a custom `HttpClientAdapter` mock |
+| Connectivity | `connectivity_plus` — an offline device surfaces the load error / save rollback |
 | Models / state | `freezed` + `json_serializable` (generated only by build_runner) |
 | Localization | `easy_localization` (English + Bangla) |
 | Persistence | `shared_preferences` |
@@ -105,7 +106,7 @@ flutter run --dart-define=MOCK_DELAY_MS=500 --dart-define=MOCK_SAVE_DELAY_MS=300
 ```bash
 dart format .
 flutter analyze                       # expects: No issues found!
-flutter test                           # 95 unit / widget / integration / localization tests
+flutter test                           # 98 unit / widget / integration / localization tests
 ```
 
 ---
@@ -233,6 +234,21 @@ Every switch is **fail-once** and resets itself after firing, so a Retry can
 succeed without changing anything else. The sheet is unreachable in release
 builds because the gesture callback is only wired under `kDebugMode`.
 
+### Offline behaviour
+
+The data is served by a local mock, so simply unplugging the network would not
+normally change anything. To honour the brief's acceptance test ("turn off the
+internet to see the error state"), `NetworkStatus` (`connectivity_plus`) is
+checked before every simulated request:
+
+- **Load / refresh offline** → `FailureKind.load` → full error state with
+  **Retry**. Reconnect and tap **Retry** → the list loads.
+- **Save offline** → rollback plus the "Couldn't mark as read/unread" snackbar
+  with **Retry**.
+
+`ConnectivityNetworkStatus` reads the real device state and fails **open**: if
+the plugin is unavailable (plain unit tests), the mock API answers normally.
+
 ---
 
 ## 7. Local persistence
@@ -296,6 +312,10 @@ choice is persisted by Easy Localization.
     metadata and icons look washed out. It is darkened to `#5B6B76` (≥4.5:1 on
     every light surface), the page background is lightly tinted so white cards
     stand out, and the card border is strengthened. The brand cyan is unchanged.
+15. **Connectivity is checked, then the mock answers.** Because the mock is
+    local, `connectivity_plus` is consulted first so airplane mode still produces
+    the required error state and rollback. It fails open, so tests and platforms
+    without the plugin are never blocked.
 
 ---
 
@@ -343,14 +363,16 @@ Retry → pull-to-refresh → open the ⋮ menu → switch to Bangla → switch 
 
 ## 12. Test coverage
 
-`flutter test` runs 95 tests:
+`flutter test` runs 98 tests:
 
 - **Core**: time parsing, relative labels, invalid input.
 - **Integration**: the real provider graph (bundled asset → mock API → Dio
   adapter → repository → `SharedPreferences`) loads 12 notices, persists read
-  flags and keeps them after a simulated restart (fresh container).
+  flags and keeps them after a simulated restart (fresh container), and turns an
+  offline device into a typed failure that recovers once reconnected.
 - **Data**: JSON model mapping, mock API routes/status codes/fail-once
-  switches, repository merging, persistence, failure paths, 12-record dataset.
+  switches, repository merging, persistence, failure paths, offline load/refresh
+  and offline save rollback, 12-record dataset.
 - **Controller**: load, filters, expansion, optimistic read, directional swipe,
   undo, no-op/in-flight swipe guards, single/bulk rollback, retry, duplicate-tap
   protection, stale-failure guard, empty states.

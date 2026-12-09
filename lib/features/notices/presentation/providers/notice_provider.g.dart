@@ -53,7 +53,7 @@ final class NoticeNotifierProvider
   }
 }
 
-String _$noticeNotifierHash() => r'd9db448055a5c0f58976b0e828de9ce27ac3450e';
+String _$noticeNotifierHash() => r'09be6904500b9e2ab25b6c5892d1b1008a5bb1b1';
 
 /// Main notice controller.
 ///

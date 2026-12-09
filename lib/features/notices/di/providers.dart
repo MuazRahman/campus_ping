@@ -51,6 +51,7 @@ NoticeRepository noticeRepository(Ref ref) {
   return NoticeRepositoryImpl(
     ref.watch(noticeRemoteDataSourceProvider),
     ref.watch(noticeLocalDataSourceProvider),
+    networkStatus: ref.watch(networkStatusProvider),
   );
 }
 

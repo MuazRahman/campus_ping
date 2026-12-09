@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:campus_ping/core/errors/failure.dart';
 import 'package:campus_ping/core/network/dio_client.dart';
 import 'package:campus_ping/core/network/mock_api_adapter.dart';
+import 'package:campus_ping/core/network/network_status.dart';
 import 'package:campus_ping/core/storage/local_storage_service.dart';
 import 'package:campus_ping/features/notices/data/datasources/mock_api_controls.dart';
 import 'package:campus_ping/features/notices/data/datasources/notice_local_datasource.dart';
@@ -13,12 +14,20 @@ import 'package:campus_ping/features/notices/domain/entities/notice.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _FakeNetworkStatus implements NetworkStatus {
+  bool online = true;
+
+  @override
+  Future<bool> get isOnline async => online;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late LocalStorageService storage;
   late MockApiControls controls;
   late NoticeRepositoryImpl repository;
+  late _FakeNetworkStatus network;
   late String seedJson;
 
   setUp(() async {
@@ -27,6 +36,7 @@ void main() {
     storage = LocalStorageService(preferences);
     seedJson = File('assets/data/notices.json').readAsStringSync();
     controls = MockApiControls();
+    network = _FakeNetworkStatus();
 
     final api = NoticeMockApi(
       () async => seedJson,
@@ -39,6 +49,7 @@ void main() {
     repository = NoticeRepositoryImpl(
       NoticeRemoteDataSource(dio),
       NoticeLocalDataSource(storage, () async => seedJson),
+      networkStatus: network,
     );
   });
 
@@ -53,6 +64,65 @@ void main() {
     expect(notices.last.id, 'n_006');
     expect(notices.where((notice) => notice.isUnread).length, 6);
     expect(notices.every((notice) => notice.titleBn.isNotEmpty), isTrue);
+  });
+
+  test('offline load fails and recovers after reconnecting', () async {
+    network.online = false;
+
+    await expectLater(
+      repository.getNotices(),
+      throwsA(
+        isA<Failure>().having(
+          (failure) => failure.kind,
+          'kind',
+          FailureKind.load,
+        ),
+      ),
+    );
+    await expectLater(
+      repository.refreshNotices(),
+      throwsA(
+        isA<Failure>().having(
+          (failure) => failure.kind,
+          'kind',
+          FailureKind.refresh,
+        ),
+      ),
+    );
+
+    network.online = true;
+
+    final notices = await repository.getNotices();
+    expect(notices.length, 12);
+  });
+
+  test('offline save fails and leaves stored flags untouched', () async {
+    network.online = false;
+
+    await expectLater(
+      repository.markNoticeAsRead('n_001'),
+      throwsA(
+        isA<Failure>()
+            .having((failure) => failure.kind, 'kind', FailureKind.save)
+            .having((failure) => failure.noticeId, 'noticeId', 'n_001')
+            .having((failure) => failure.targetRead, 'targetRead', true),
+      ),
+    );
+    await expectLater(
+      repository.markAllAsRead(<String>['n_001']),
+      throwsA(
+        isA<Failure>().having(
+          (failure) => failure.kind,
+          'kind',
+          FailureKind.bulkSave,
+        ),
+      ),
+    );
+    expect(storage.readFlags(), isEmpty);
+
+    network.online = true;
+    await repository.markNoticeAsRead('n_001');
+    expect(storage.readFlags()['n_001'], isTrue);
   });
 
   test('local read flags are authoritative over the server values', () async {

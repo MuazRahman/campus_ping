@@ -245,6 +245,27 @@ verbatim, in order, and each was answered against the existing code.
   for the 5-second mock delay → refreshed list.
 - `dart format .`, `flutter analyze` (clean) and `flutter test` (95 passing).
 
+### Follow-up 10
+
+> 3. Error State ... Turn off the internet connection to see this state. ...
+> specially Turn off the internet connection to see this state. is all the
+> requirements fulfilled
+
+**What the AI produced**
+
+- Audit finding: the mock API is local, so airplane mode did **not** trigger the
+  error state. Added `NetworkStatus` (`lib/core/network/network_status.dart`) and
+  consult `connectivity_plus` before every simulated repository call.
+- Offline load/refresh now throws a typed failure → the full error state with
+  Retry; once reconnected, Retry loads the 12 notices. Offline saves roll back
+  with the "Couldn't mark as read/unread" snackbar. The checker fails open, so
+  plain unit tests and platforms without the plugin are unaffected.
+- Extended the repository and real-stack integration tests with offline →
+  reconnect paths, and visually verified: 5-second initial skeleton, general
+  empty ("No notices yet"), offline error + Retry recovery, and the Unread
+  empty state ("You're all caught up").
+- `dart format .`, `flutter analyze` (clean) and `flutter test` (98 passing).
+
 ---
 
 ## Notes on AI involvement

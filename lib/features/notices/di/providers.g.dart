@@ -276,7 +276,7 @@ final class NoticeRepositoryProvider
   }
 }
 
-String _$noticeRepositoryHash() => r'901d6e461d94a3a3d6d2483cbb132701634bccfa';
+String _$noticeRepositoryHash() => r'362014c93336c3790f9616e2b437cd2f7dfb5ceb';
 
 @ProviderFor(noticeUseCases)
 final noticeUseCasesProvider = NoticeUseCasesProvider._();

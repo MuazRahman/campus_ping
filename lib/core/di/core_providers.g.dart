@@ -106,3 +106,49 @@ final class LocalStorageProvider
 }
 
 String _$localStorageHash() => r'd3221cbf2706946fad367280e72045c3b5d9ad5b';
+
+/// Real device connectivity. Overridden with a fake in tests.
+
+@ProviderFor(networkStatus)
+final networkStatusProvider = NetworkStatusProvider._();
+
+/// Real device connectivity. Overridden with a fake in tests.
+
+final class NetworkStatusProvider
+    extends $FunctionalProvider<NetworkStatus, NetworkStatus, NetworkStatus>
+    with $Provider<NetworkStatus> {
+  /// Real device connectivity. Overridden with a fake in tests.
+  NetworkStatusProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'networkStatusProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$networkStatusHash();
+
+  @$internal
+  @override
+  $ProviderElement<NetworkStatus> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  NetworkStatus create(Ref ref) {
+    return networkStatus(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(NetworkStatus value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<NetworkStatus>(value),
+    );
+  }
+}
+
+String _$networkStatusHash() => r'2eea1f3f27e6fcc52cedd167e6da6759d3c0373f';

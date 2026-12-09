@@ -1,11 +1,22 @@
 import 'package:campus_ping/core/constants/app_constants.dart';
 import 'package:campus_ping/core/di/core_providers.dart';
+import 'package:campus_ping/core/errors/failure.dart';
+import 'package:campus_ping/core/network/network_status.dart';
 import 'package:campus_ping/features/notices/data/datasources/notice_mock_api.dart';
 import 'package:campus_ping/features/notices/di/providers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeNetworkStatus implements NetworkStatus {
+  _FakeNetworkStatus({this.online = true});
+
+  bool online;
+
+  @override
+  Future<bool> get isOnline async => online;
+}
 
 /// Exercises the real provider graph: bundled asset -> mock API -> Dio adapter
 /// -> remote datasource -> repository -> SharedPreferences.
@@ -105,5 +116,42 @@ void main() {
       container.read(noticeUseCasesProvider).getNotices(),
       throwsA(isA<Exception>()),
     );
+  });
+
+  test('offline load fails and recovers after reconnecting', () async {
+    final network = _FakeNetworkStatus(online: false);
+    final offlineContainer = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(preferences),
+        noticeMockApiProvider.overrideWith(
+          (ref) => NoticeMockApi(
+            () => rootBundle.loadString(AppConstants.noticesAssetPath),
+            controls: ref.watch(mockApiControlsProvider),
+            loadDelay: Duration.zero,
+            saveDelay: Duration.zero,
+          ),
+        ),
+        networkStatusProvider.overrideWithValue(network),
+      ],
+    );
+    addTearDown(offlineContainer.dispose);
+
+    await expectLater(
+      offlineContainer.read(noticeUseCasesProvider).getNotices(),
+      throwsA(
+        isA<Failure>().having(
+          (failure) => failure.kind,
+          'kind',
+          FailureKind.load,
+        ),
+      ),
+    );
+
+    network.online = true;
+
+    final notices = await offlineContainer
+        .read(noticeUseCasesProvider)
+        .getNotices();
+    expect(notices.length, 12);
   });
 }
