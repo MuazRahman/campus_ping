@@ -11,13 +11,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  late SharedPreferences preferences;
   late ProviderContainer container;
 
-  setUp(() async {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-    final preferences = await SharedPreferences.getInstance();
-
-    container = ProviderContainer(
+  ProviderContainer createContainer() {
+    return ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(preferences),
         // Keep the real asset/Dio/repository path but drop the 5 s delay so
@@ -32,6 +30,12 @@ void main() {
         ),
       ],
     );
+  }
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    preferences = await SharedPreferences.getInstance();
+    container = createContainer();
   });
 
   tearDown(() => container.dispose());
@@ -56,6 +60,19 @@ void main() {
     expect(flags['n_001'], isTrue);
     expect(flags['n_003'], isTrue);
     expect(flags['n_007'], isTrue);
+  });
+
+  test('read state survives a restart (fresh provider container)', () async {
+    await container.read(noticeUseCasesProvider).markNoticeAsRead('n_001');
+
+    // A new container with the same on-disk preferences behaves like a fresh
+    // app launch: the server seed says unread, local flags must win.
+    final restarted = createContainer();
+    addTearDown(restarted.dispose);
+
+    final notices = await restarted.read(noticeUseCasesProvider).getNotices();
+    final notice = notices.firstWhere((item) => item.id == 'n_001');
+    expect(notice.isRead, isTrue);
   });
 
   test('the mock failure switch propagates through the real stack', () async {

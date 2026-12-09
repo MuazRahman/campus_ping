@@ -98,7 +98,7 @@ flutter run --dart-define=MOCK_DELAY_MS=500 --dart-define=MOCK_SAVE_DELAY_MS=300
 ```bash
 dart format .
 flutter analyze                       # expects: No issues found!
-flutter test                           # 69 unit / widget / integration / localization tests
+flutter test                           # 70 unit / widget / integration / localization tests
 ```
 
 ---
@@ -296,12 +296,12 @@ the debug sheet → Retry → pull-to-refresh → switch to Bangla → switch th
 
 ## 12. Test coverage
 
-`flutter test` runs 69 tests:
+`flutter test` runs 70 tests:
 
 - **Core**: time parsing, relative labels, invalid input.
 - **Integration**: the real provider graph (bundled asset → mock API → Dio
-  adapter → repository → `SharedPreferences`) loads 12 notices and persists
-  read flags.
+  adapter → repository → `SharedPreferences`) loads 12 notices, persists read
+  flags and keeps them after a simulated restart (fresh container).
 - **Data**: JSON model mapping, mock API routes/status codes/fail-once
   switches, repository merging, persistence, failure paths, 12-record dataset.
 - **Controller**: load, filters, expansion, optimistic read, single/bulk
