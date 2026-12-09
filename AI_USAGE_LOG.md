@@ -83,7 +83,7 @@ invented; where a prompt carried attachments, they are listed below it.
   Localization, and the `SharedPreferences` override in `main()`.
 - Added optimistic single/bulk updates with rollback, duplicate-request
   protection, epoch-based stale-failure guards, retry routing and persistence.
-- Wrote and ran the 66-test suite (unit, controller, repository, mock API,
+- Wrote and ran the test suite (unit, controller, repository, mock API,
   widget, localization-key and theme tests), fixed all analyzer findings.
 - Formatted the code, ran `flutter analyze` (clean), built the web release, and
   wrote this log plus the README.
