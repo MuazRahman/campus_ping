@@ -41,6 +41,7 @@ class NoticesScreen extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             NoticesHeader(
               unreadCount: state.unreadCount,

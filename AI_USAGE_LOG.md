@@ -98,9 +98,11 @@ For completeness, the work done in that tail of the session was:
 - Replaced the `core → feature` import in the mock adapter with a
   feature-agnostic `MockApiHandler` contract.
 - Made the empty states pull-to-refresh capable.
+- Ran the release web build at a true 390×844 viewport in headless Chrome to
+  verify loading, light, dark, expanded and Bangla states; fixed a filter-pill
+  layout bug found there (pills were stretching to full width).
 - Final `dart format .`, `flutter analyze`, `flutter test`, and the Git history
-  (three meaningful commits: foundation/data, presentation/business logic,
-  tests/docs/finalisation).
+  (meaningful commits per layer plus tests/docs/finalisation).
 
 ---
 

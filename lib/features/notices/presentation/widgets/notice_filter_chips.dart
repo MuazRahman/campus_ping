@@ -89,14 +89,18 @@ class _FilterPill extends StatelessWidget {
           child: Container(
             height: AppSpacing.chipHeight,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.labelMedium?.copyWith(
-                color: selected ? colors.onPrimary : colors.textSecondary,
-                fontWeight: FontWeight.w500,
+            // `widthFactor` keeps each pill intrinsic-width inside the Wrap;
+            // a plain Container with `alignment` would stretch full width.
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.labelMedium?.copyWith(
+                  color: selected ? colors.onPrimary : colors.textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ),
