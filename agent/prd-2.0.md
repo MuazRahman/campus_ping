@@ -4,7 +4,7 @@
 **Project Name:** CampusPing
 **Assessment Reference:** Notice 101
 **Version:** 3.0 (Final — supersedes prd.md v2.0)
-**Source Documents:** `agent/prd.md` (v2.0) + `agent/Assessment Brief.pdf` (Notice 101, 4 pages, incl. 2 wireframe sheets)
+**Source Documents:** `prd_init.md` (v2.0) + `agent/Assessment Brief.pdf` (Notice 101, 4 pages, incl. 2 wireframe sheets)
 **Platform:** Android (Flutter)
 **Framework:** Flutter / Dart 3 (latest stable)
 **Architecture:** Feature-First, Layered (data / domain / presentation)
