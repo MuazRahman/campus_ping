@@ -60,41 +60,43 @@ The app includes a deterministic mock API, local read-state persistence, English
 
 | Default notice list | Expanded notice |
 |---|---|
-| ![Default notice list](screenshots/01-notice-list.png) | ![Expanded notice](screenshots/02-expanded-notice.png) |
-| `screenshots/01-notice-list.png` | `screenshots/02-expanded-notice.png` |
+| ![Default notice list](screenshots/01-notice-list.jpeg) | ![Expanded notice](screenshots/02-expanded-notice.jpeg) |
+| `screenshots/01-notice-list.jpeg` | `screenshots/02-expanded-notice.jpeg` |
 
 ### Loading and feedback states
 
 | Loading skeleton | Save failure and retry |
 |---|---|
-| ![Loading skeleton](screenshots/03-loading-skeleton.png) | ![Save failure snackbar](screenshots/04-save-failure.png) |
-| `screenshots/03-loading-skeleton.png` | `screenshots/04-save-failure.png` |
+| ![Loading skeleton](screenshots/03-loading-skeleton.jpeg) | ![Save failure snackbar](screenshots/04-save-failure.jpeg) |
+| `screenshots/03-loading-skeleton.jpeg` | `screenshots/04-save-failure.jpeg` |
 
 ### Swipe to mark read or unread
 
 | Mark Read state | Mark Unread state |
 |---|---|
-| ![Error state](screenshots/05-read-state.png) | ![Unread empty state](screenshots/06-unread-state.png) |
-| `screenshots/05-read-state.png` | `screenshots/06-unread-state.png` |### Empty and error states
+| ![Error state](screenshots/05-read-state.jpeg) | ![Unread empty state](screenshots/06-unread-state.jpeg) |
+| `screenshots/05-read-state.jpeg` | `screenshots/06-unread-state.jpeg` |
 
- Error state | Unread empty state |
+### Empty and error states
+
+| Error state | Unread empty state |
 |---|---|
-| ![Error state](screenshots/07-error-state.png) | ![Unread empty state](screenshots/08-unread-empty.png) |
-| `screenshots/07-error-state.png` | `screenshots/08-unread-empty.png` |
+| ![Error state](screenshots/07-error-state.jpeg) | ![Unread empty state](screenshots/08-unread-empty.jpeg) |
+| `screenshots/07-error-state.jpeg` | `screenshots/08-unread-empty.jpeg` |
 
 ### Themes 
 
 | Light theme | Dark theme |
 |---|---|
-| ![Light theme](screenshots/09-light-theme.png) | ![Dark theme](screenshots/10-dark-theme.png) |
-| `screenshots/09-light-theme.png` | `screenshots/10-dark-theme.png` |
+| ![Light theme](screenshots/09-light-theme.jpeg) | ![Dark theme](screenshots/10-dark-theme.jpeg) |
+| `screenshots/09-light-theme.jpeg` | `screenshots/10-dark-theme.jpeg` |
 
 ### Localization
 
 | Bangla interface |
 |---|---|
-| ![Bangla interface](screenshots/11-bangla.png) | ![Settings](screenshots/12-settings.png) |
-| `screenshots/11-bangla.png` | `screenshots/12-settings.png` |
+| ![Bangla interface](screenshots/11-bangla.jpeg) | ![Settings](screenshots/12-settings.jpeg) |
+| `screenshots/11-bangla.jpeg` | `screenshots/12-settings.jpeg` |
 
 ---
 
