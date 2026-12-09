@@ -91,7 +91,9 @@ The app includes a deterministic mock API, local read-state persistence, English
 | ![Light theme](screenshots/09-light-theme.jpeg) | ![Dark theme](screenshots/10-dark-theme.jpeg) |
 | `screenshots/09-light-theme.jpeg` | `screenshots/10-dark-theme.jpeg` |
 
-### Localization | Bangla interface |
+### Localization and Bangla interface
+
+| Localization | Bangla interface |
 |---|---|
 | ![Bangla interface](screenshots/11-bangla.jpeg) | ![Settings](screenshots/12-settings.jpeg) |
 | `screenshots/11-bangla.jpeg` | `screenshots/12-settings.jpeg` |
