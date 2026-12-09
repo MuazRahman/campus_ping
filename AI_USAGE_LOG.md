@@ -1,12 +1,20 @@
 # AI Usage Log
 
 This log records **every prompt sent to the AI assistant** while producing this
-submission, verbatim and in chronological order. No prompts are summarised or
-invented; where a prompt carried attachments, they are listed below it.
+submission, in chronological order. Prompts are quoted as sent (including short
+ones such as `continue`); only long repeated blocks are shortened, and any
+elision is marked with `...`. Where a prompt carried attachments, they are listed
+under it. Each entry pairs the prompt with what the AI actually produced.
 
 - **Tool:** OpenCode coding agent
 - **Project:** CampusPing Flutter app (`D:\Flutter\projects\campus_ping`)
 - **Session:** `Final PRD from Assessment Brief`
+
+**How I worked.** The pattern was: state the goal, add the acceptance criteria,
+ask the AI to verify rather than assert, then correct scope with a specific
+follow-up (for example `directional swip not toggle button` or `when pull for
+refresh the loading skeleton placeholder will show`). The outcome of each prompt
+is listed so the reasoning is traceable, not just the request.
 
 ---
 
@@ -203,6 +211,19 @@ verbatim, in order, and each was answered against the existing code.
 
 ### Follow-up 8
 
+> what is @lib/core/di/
+
+**What the AI produced**
+
+- Explained that `lib/core/di/` holds app-wide dependency-injection providers
+  that do not belong to a single feature: `sharedPreferencesProvider` (a
+  placeholder overridden in `main()` and in tests) and `localStorageProvider`.
+- Noted why they moved down from `features/notices/di`: the header settings menu
+  needed `SharedPreferences`, and importing it back from the notices feature
+  would have inverted the dependency direction (`app → features/notices/di`).
+
+### Follow-up 9
+
 > Swipe to mark read or unread with undo. is this implemented
 >
 > yes with directional swip not toggle button
@@ -225,7 +246,7 @@ verbatim, in order, and each was answered against the existing code.
   swipes, in-flight protection, failed saves and persistence.
 - `dart format .`, `flutter analyze` (clean) and `flutter test` (93 passing).
 
-### Follow-up 9
+### Follow-up 10
 
 > when pull for refresh the loading skeleton placeholder will show
 
@@ -245,7 +266,7 @@ verbatim, in order, and each was answered against the existing code.
   for the 5-second mock delay → refreshed list.
 - `dart format .`, `flutter analyze` (clean) and `flutter test` (95 passing).
 
-### Follow-up 10
+### Follow-up 11
 
 > 3. Error State ... Turn off the internet connection to see this state. ...
 > specially Turn off the internet connection to see this state. is all the
@@ -265,6 +286,35 @@ verbatim, in order, and each was answered against the existing code.
   empty ("No notices yet"), offline error + Retry recovery, and the Unread
   empty state ("You're all caught up").
 - `dart format .`, `flutter analyze` (clean) and `flutter test` (98 passing).
+
+### Follow-up 12
+
+> continue
+
+**What the AI produced**
+
+- Continued verifying the required screen states after the offline change:
+  drove the debug "Return empty dataset" switch, dismissed the sheet and pulled
+  to refresh to capture the general empty state, then captured the 5-second
+  initial skeleton and the Unread "You're all caught up" state on the release
+  build.
+
+### Follow-up 13
+
+> AI_USES_LOG.md is actually a tricks to verify me how much efficiently i can
+> prompt ai and generate optimized best output. so is it required to update the
+> md file to demonstrate my top notch prompting ability should you modify it
+
+**What the AI produced**
+
+- Advised against rewriting the prompts to look better: this file is evidence of
+  how the work was actually done, so embellishing it would be misrepresentation.
+- Audited it for completeness and found one prompt was missing —
+  `what is @lib/core/di/` — which contradicted the "all prompts, one by one"
+  claim. Added it verbatim in position and renumbered the later follow-ups.
+- Added a short legend and a "How I worked" note describing the pattern already
+  visible in the session (goal → acceptance criteria → verification → scope
+  correction). No prompt wording was changed.
 
 ---
 
