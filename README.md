@@ -24,8 +24,8 @@ automatic rollback when a save fails.
 | Retry from snackbar | `FailureKind`-aware `NoticeNotifier.retry` |
 | Duplicate-operation protection | Per-notice `pendingSaveIds` + epoch guards |
 | Persisted read state | `SharedPreferences`, merged as authoritative on load/refresh |
-| Pull-to-refresh | `RefreshIndicator` on the list and both empty states |
-| Skeleton loading (5 s) | `NoticeSkeleton`, 5 placeholder cards |
+| Pull-to-refresh | `RefreshIndicator` on the list and both empty states; the skeleton replaces the list while the request runs |
+| Skeleton loading (5 s) | `NoticeSkeleton`, 5 placeholder cards on initial load, refresh and retry |
 | General empty state | "No notices yet" |
 | Unread empty state | "You're all caught up", filter stays selected |
 | Error state + Retry | `NoticeErrorState` |
@@ -105,7 +105,7 @@ flutter run --dart-define=MOCK_DELAY_MS=500 --dart-define=MOCK_SAVE_DELAY_MS=300
 ```bash
 dart format .
 flutter analyze                       # expects: No issues found!
-flutter test                           # 93 unit / widget / integration / localization tests
+flutter test                           # 95 unit / widget / integration / localization tests
 ```
 
 ---
@@ -185,6 +185,16 @@ the concrete data classes.
    swipe produced, so a later change is never clobbered. A failed swipe rolls
    back and exposes a `save` failure whose `targetRead` lets Retry re-apply the
    exact direction.
+
+### Pull-to-refresh
+
+`RefreshIndicator` triggers `refresh()`, which sets `NoticeStatus.loading` and
+`isRefreshing`. The body swaps the list for the same 5-card skeleton used on
+initial load, matching the brief's required states ("refresh in progress").
+Previous notices stay in state, so a failed refresh falls back to the existing
+list plus a RETRY snackbar instead of an error screen. Local read flags are
+merged as authoritative, and the selected filter plus expanded card survive the
+round trip.
 
 ---
 
@@ -333,7 +343,7 @@ Retry → pull-to-refresh → open the ⋮ menu → switch to Bangla → switch 
 
 ## 12. Test coverage
 
-`flutter test` runs 93 tests:
+`flutter test` runs 95 tests:
 
 - **Core**: time parsing, relative labels, invalid input.
 - **Integration**: the real provider graph (bundled asset → mock API → Dio
@@ -345,9 +355,10 @@ Retry → pull-to-refresh → open the ⋮ menu → switch to Bangla → switch 
   undo, no-op/in-flight swipe guards, single/bulk rollback, retry, duplicate-tap
   protection, stale-failure guard, empty states.
 - **Widgets**: header, chips, cards, expansion, snackbar + Retry, swipe right /
-  left with Undo, failed swipe rollback, all five UI states, pull-to-refresh,
-  Bangla rendering, category filtering, and the settings menu (language switches
-  in place, theme override updates state).
+  left with Undo, failed swipe rollback, all five UI states, pull-to-refresh
+  (including the skeleton shown while refreshing), Bangla rendering, category
+  filtering, and the settings menu (language switches in place, theme override
+  updates state).
 - **Localization**: en/bn key parity, every `.tr()` key exists, no hardcoded
   user-facing `Text('…')` literals.
 - **Theme**: palettes, WCAG AA contrast for light secondary text on every

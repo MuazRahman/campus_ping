@@ -1,7 +1,9 @@
 import 'package:campus_ping/app/settings/theme_mode_provider.dart';
 import 'package:campus_ping/core/di/core_providers.dart';
 import 'package:campus_ping/features/notices/di/providers.dart';
+import 'package:campus_ping/features/notices/domain/entities/notice.dart';
 import 'package:campus_ping/features/notices/presentation/screens/notices_screen.dart';
+import 'package:campus_ping/features/notices/presentation/widgets/notice_skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -217,6 +219,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.refreshCalls, 1);
+  });
+
+  testWidgets('pull to refresh shows the skeleton while loading', (
+    tester,
+  ) async {
+    final repository = FakeNoticeRepository();
+    await pumpNotices(tester, repository);
+
+    repository
+      ..refreshDelay = const Duration(seconds: 2)
+      ..seed = <Notice>[buildNotice(id: 'n_009', titleEn: 'Fresh notice')];
+
+    await tester.fling(find.byType(ListView), const Offset(0, 400), 1200);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      if (find.byType(NoticeSkeleton).evaluate().isNotEmpty) break;
+    }
+
+    expect(find.byType(NoticeSkeleton), findsOneWidget);
+    expect(find.text('Class rescheduled'), findsNothing);
+
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NoticeSkeleton), findsNothing);
+    expect(find.text('Fresh notice'), findsOneWidget);
   });
 
   testWidgets('filter pills keep their intrinsic width and wrap on a phone', (

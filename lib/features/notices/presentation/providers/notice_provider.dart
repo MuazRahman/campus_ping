@@ -54,7 +54,16 @@ class NoticeNotifier extends _$NoticeNotifier {
   }
 
   Future<void> refresh() async {
-    state = state.copyWith(isRefreshing: true, failure: null);
+    if (state.isRefreshing) return;
+    // The brief lists refresh-in-progress as a loading state, so the skeleton
+    // replaces the list for the duration of the request. The fetched notices are
+    // kept in state (not cleared), which lets a failed refresh fall back to the
+    // existing list instead of an error screen.
+    state = state.copyWith(
+      status: NoticeStatus.loading,
+      isRefreshing: true,
+      failure: null,
+    );
     try {
       final notices = await ref.read(noticeUseCasesProvider).refreshNotices();
       if (!ref.mounted) return;

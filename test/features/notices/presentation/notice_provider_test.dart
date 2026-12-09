@@ -355,6 +355,25 @@ void main() {
     },
   );
 
+  test('refresh shows the loading state until the request completes', () async {
+    await start();
+    repository.refreshDelay = const Duration(milliseconds: 50);
+
+    final future = container.read(noticeProvider.notifier).refresh();
+
+    final loading = container.read(noticeProvider);
+    expect(loading.status, NoticeStatus.loading);
+    expect(loading.isRefreshing, isTrue);
+    // Notices are retained so a failed refresh can fall back to them.
+    expect(loading.notices.length, 3);
+
+    await future;
+
+    final loaded = container.read(noticeProvider);
+    expect(loaded.status, NoticeStatus.loaded);
+    expect(loaded.isRefreshing, isFalse);
+  });
+
   test('filters restrict visible notices', () async {
     await start();
     final notifier = container.read(noticeProvider.notifier);

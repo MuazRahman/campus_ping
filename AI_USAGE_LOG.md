@@ -225,6 +225,26 @@ verbatim, in order, and each was answered against the existing code.
   swipes, in-flight protection, failed saves and persistence.
 - `dart format .`, `flutter analyze` (clean) and `flutter test` (93 passing).
 
+### Follow-up 9
+
+> when pull for refresh the loading skeleton placeholder will show
+
+**What the AI produced**
+
+- Matched the brief's state table, which lists "refresh in progress" as a
+  skeleton state. `refresh()` now sets `NoticeStatus.loading` (plus
+  `isRefreshing`) while the request runs, so the list is replaced by the same
+  five-card skeleton used on initial load.
+- Retained the fetched notices in state so a failed refresh still falls back to
+  the existing list and RETRY snackbar instead of an error screen; filters,
+  expansion and local read flags are untouched.
+- Added a guard against overlapping refreshes, a controller test for the
+  loading/loaded transition, and a widget test that pulls to refresh and
+  asserts the skeleton appears and then the fresh list renders.
+- Rebuilt the release web build and confirmed at 390×844: pull down → skeleton
+  for the 5-second mock delay → refreshed list.
+- `dart format .`, `flutter analyze` (clean) and `flutter test` (95 passing).
+
 ---
 
 ## Notes on AI involvement

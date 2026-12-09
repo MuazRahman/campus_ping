@@ -55,6 +55,7 @@ class FakeNoticeRepository implements NoticeRepository {
     this.failBulk = false,
     this.saveDelay,
     this.bulkDelay,
+    this.refreshDelay,
   }) : seed = seed ?? buildSampleNotices();
 
   List<Notice> seed;
@@ -62,6 +63,7 @@ class FakeNoticeRepository implements NoticeRepository {
   bool failBulk;
   Duration? saveDelay;
   Duration? bulkDelay;
+  Duration? refreshDelay;
 
   final Set<String> failSaveIds = <String>{};
   final Set<String> failUnreadSaveIds = <String>{};
@@ -84,6 +86,7 @@ class FakeNoticeRepository implements NoticeRepository {
   @override
   Future<List<Notice>> refreshNotices() async {
     refreshCalls++;
+    if (refreshDelay != null) await Future<void>.delayed(refreshDelay!);
     if (failLoad) throw const Failure(FailureKind.refresh);
     return List<Notice>.of(seed);
   }
