@@ -104,7 +104,7 @@ The app includes a deterministic mock API, local read-state persistence, English
 
 **Screen recording:** [Watch the CampusPing demo](https://drive.google.com/file/d/1kmI9ixi9E5REXjS_9o6bmhCaCvprmy75/view?usp=sharing)
 
-> Replace `VIDEO_URL_HERE` with the shareable URL of the approximately 30-second screen recording. Ensure the link permission allows the reviewer to view it.
+> [Download the android app "Campus Ping" from here](https://github.com/MuazRahman/campus_ping/releases/tag/v0.0.1)
 
 Suggested recording sequence:
 
