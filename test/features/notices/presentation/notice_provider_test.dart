@@ -153,6 +153,25 @@ void main() {
     expect(state.bulkSaveInProgress, isFalse);
   });
 
+  test('retry after a failed bulk save marks everything read', () async {
+    repository.failBulk = true;
+    await start();
+
+    final notifier = container.read(noticeProvider.notifier);
+    await notifier.markAllAsRead();
+    expect(container.read(noticeProvider).failure?.kind, FailureKind.bulkSave);
+    expect(container.read(noticeProvider).unreadCount, 2);
+
+    repository.failBulk = false;
+    await notifier.retry();
+    await pumpEventQueue();
+
+    final state = container.read(noticeProvider);
+    expect(state.unreadCount, 0);
+    expect(state.failure, isNull);
+    expect(repository.bulkCalls, 2);
+  });
+
   test('repeated taps during an in-flight save create one request', () async {
     repository.saveDelay = const Duration(milliseconds: 50);
     await start();
