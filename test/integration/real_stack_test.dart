@@ -1,4 +1,5 @@
 import 'package:campus_ping/core/constants/app_constants.dart';
+import 'package:campus_ping/core/di/core_providers.dart';
 import 'package:campus_ping/features/notices/data/datasources/notice_mock_api.dart';
 import 'package:campus_ping/features/notices/di/providers.dart';
 import 'package:flutter/services.dart';

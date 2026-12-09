@@ -106,6 +106,88 @@ For completeness, the work done in that tail of the session was:
 
 ---
 
+## Follow-up prompts (post-delivery review)
+
+These prompts arrived after the initial submission was built. They are listed
+verbatim, in order, and each was answered against the existing code.
+
+### Follow-up 1
+
+> is saved failed roll back implemented?
+
+**What the AI produced**
+
+- Pointed to the single-save and bulk-save rollback paths in
+  `NoticeNotifier` (snapshot restore, epoch guards, persistence only after a
+  successful remote save) and re-ran the two focused tests that prove it.
+
+### Follow-up 2
+
+> did you used any local db?
+
+**What the AI produced**
+
+- Confirmed there is no SQLite/Hive/Isar/Drift database; only
+  `shared_preferences` is used for read flags, as required by the brief.
+
+### Follow-up 3
+
+> Fetch notices through a repository from a mock API (the local JSON file, answered after 5sec delay). A Dio mock adapter is
+> a good way to do it, a plain fake class is fine too.
+> List with All / Unread filter chips and an unread count badge. Pull to refresh.
+> Optimistic mark-as-read (on open) and Mark all read, both with rollback if the mock save fails. Protect against double taps.
+> Tapping a notice expands it in place to show the full text. There is no separate detail screen. Read state survives an app
+> restart (local storage). all these requirement are fulfilled?
+
+**What the AI produced**
+
+- Audited every listed requirement against the implementation and its tests,
+  with file references and evidence for each.
+
+### Follow-up 4
+
+> how to switch language or theme
+
+**What the AI produced**
+
+- At that point both were system-driven: `ThemeMode.system` and the device
+  locale. Explained how to trigger each from the OS/browser and the reason a
+  relaunch was needed for language.
+
+### Follow-up 5
+
+> is the apprach is good or should add a right appbar action drawer to add theme, language swich?
+
+**What the AI produced**
+
+- Recommended keeping system defaults and avoiding an AppBar/Drawer that would
+  fight the wireframe's custom header and the single-route design; suggested a
+  compact overflow menu on the existing header if in-app switching was wanted.
+
+### Follow-up 6
+
+> PopupMenuButton (⋮) add this too with existing feature
+
+**What the AI produced**
+
+- Added `SettingsMenuButton` to the existing header: theme (System / Light /
+  Dark) and language (English / বাংলা).
+- Added a persisted `ThemeModeController` (`ThemeMode.system` by default),
+  moved the shared `SharedPreferences`/`LocalStorageService` providers into
+  `core/di`, and updated `MaterialApp.router` to watch the theme override.
+- Added en/bn keys for every menu label and six new tests (theme persistence
+  across a simulated restart, defaults, menu theme selection, in-place language
+  switch, and a 320 dp header layout guard).
+- Verified the menu in the release web build at 390×844: theme and language
+  both apply and persist across a reload. This exposed an in-place language
+  gap (filter chips read `.tr()` without depending on the locale); fixed by
+  making the screen depend on the active locale, and covered by the language
+  test's chip assertions.
+- Re-ran `dart format .`, `flutter analyze` (clean) and `flutter test`
+  (78 passing).
+
+---
+
 ## Notes on AI involvement
 
 - The AI wrote the code, tests and documentation; it did **not** fabricate

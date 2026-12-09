@@ -2,8 +2,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/widgets/settings_menu_button.dart';
 
-/// Header row: screen title + Mark all read action.
+/// Header row: screen title + Mark all read action + settings menu.
 class NoticesHeader extends StatelessWidget {
   const NoticesHeader({
     required this.unreadCount,
@@ -48,6 +49,7 @@ class NoticesHeader extends StatelessWidget {
               onPressed: isBusy ? null : onMarkAllRead,
               child: Text('mark_all_read'.tr()),
             ),
+          const SettingsMenuButton(),
         ],
       ),
     );

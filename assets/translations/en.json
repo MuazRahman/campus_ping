@@ -35,5 +35,13 @@
   "debug_return_empty": "Return empty dataset",
   "debug_reset": "Reset switches",
   "debug_close": "Close",
-  "debug_hint": "Switches reset automatically after one use."
+  "debug_hint": "Switches reset automatically after one use.",
+  "settings": "Settings",
+  "settings_theme": "Theme",
+  "theme_system": "System",
+  "theme_light": "Light",
+  "theme_dark": "Dark",
+  "settings_language": "Language",
+  "language_english": "English",
+  "language_bangla": "বাংলা"
 }

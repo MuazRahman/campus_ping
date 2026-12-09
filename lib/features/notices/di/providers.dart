@@ -1,12 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/di/core_providers.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/mock_api_adapter.dart';
-import '../../../core/storage/local_storage_service.dart';
 import '../data/datasources/mock_api_controls.dart';
 import '../data/datasources/notice_local_datasource.dart';
 import '../data/datasources/notice_mock_api.dart';
@@ -16,17 +15,6 @@ import '../domain/repositories/notice_repository.dart';
 import '../domain/usecases/notice_use_cases.dart';
 
 part 'providers.g.dart';
-
-/// Overridden in `main()` with the real instance and in tests with mocks.
-@Riverpod(keepAlive: true)
-SharedPreferences sharedPreferences(Ref ref) {
-  throw UnimplementedError('sharedPreferencesProvider must be overridden');
-}
-
-@Riverpod(keepAlive: true)
-LocalStorageService localStorage(Ref ref) {
-  return LocalStorageService(ref.watch(sharedPreferencesProvider));
-}
 
 /// Debug-only switches shared by the mock API and the debug panel.
 @Riverpod(keepAlive: true)

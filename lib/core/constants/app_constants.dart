@@ -11,6 +11,9 @@ abstract final class AppConstants {
   /// Shared Preferences key holding the persisted read flags.
   static const String readFlagsKey = 'campus_ping.read_flags.v1';
 
+  /// Shared Preferences key holding the user's explicit theme override.
+  static const String themeModeKey = 'campus_ping.theme_mode.v1';
+
   /// Base URL used by the mocked Dio client. Never contacted for real.
   static const String apiBaseUrl = 'https://mock.campusping.local';
 

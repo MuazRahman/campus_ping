@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,12 @@ class NoticesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // `.tr()` reads a global string table, so widgets that only call it do not
+    // rebuild by themselves. Depending on the active locale here refreshes the
+    // whole screen (filter chips, cards, empty states) immediately when the
+    // header menu switches language.
+    final _ = context.locale;
+
     final state = ref.watch(noticeProvider);
     final controller = ref.read(noticeProvider.notifier);
 

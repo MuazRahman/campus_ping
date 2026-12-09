@@ -1,7 +1,11 @@
+import 'package:campus_ping/app/settings/theme_mode_provider.dart';
+import 'package:campus_ping/core/di/core_providers.dart';
 import 'package:campus_ping/features/notices/di/providers.dart';
 import 'package:campus_ping/features/notices/presentation/screens/notices_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/test_app.dart';
 import '../../../support/test_notices.dart';
@@ -11,11 +15,14 @@ Future<void> pumpNotices(
   FakeNoticeRepository repository, {
   Locale locale = const Locale('en'),
 }) async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  final preferences = await SharedPreferences.getInstance();
   await tester.pumpWidget(
     buildTestApp(
       home: const NoticesScreen(),
       locale: locale,
       overrides: <Object>[
+        sharedPreferencesProvider.overrideWithValue(preferences),
         noticeRepositoryProvider.overrideWithValue(repository),
       ],
     ),
@@ -177,6 +184,60 @@ void main() {
       tester.getTopLeft(pillFor('General')).dy,
       greaterThan(tester.getTopLeft(pillFor('All')).dy),
     );
+  });
+
+  testWidgets('header fits title, mark all read and menu at 320 dp', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await pumpNotices(
+      tester,
+      FakeNoticeRepository(),
+      locale: const Locale('bn'),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.byTooltip('সেটিংস'), findsOneWidget);
+    expect(find.text('সবটি পড়া হয়েছে'), findsOneWidget);
+  });
+
+  testWidgets('settings menu changes the theme override', (tester) async {
+    await pumpNotices(tester, FakeNoticeRepository());
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(NoticesScreen)),
+    );
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Theme'), findsOneWidget);
+    expect(find.text('System'), findsOneWidget);
+    expect(find.text('Language'), findsOneWidget);
+
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(themeModeControllerProvider), ThemeMode.dark);
+  });
+
+  testWidgets('settings menu switches language in place', (tester) async {
+    await pumpNotices(tester, FakeNoticeRepository());
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('বাংলা'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('বিজ্ঞপ্তি'), findsOneWidget);
+    expect(find.text('সবটি পড়া হয়েছে'), findsOneWidget);
+    expect(find.text('সব'), findsOneWidget);
+    expect(find.text('অপঠিত (2)'), findsOneWidget);
+    expect(find.text('ক্লাস'), findsOneWidget);
+    expect(find.text('Notices'), findsNothing);
   });
 
   testWidgets('Bangla locale renders localized content', (tester) async {

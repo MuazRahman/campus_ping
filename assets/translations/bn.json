@@ -35,5 +35,13 @@
   "debug_return_empty": "খালি ডেটা ফেরত দিন",
   "debug_reset": "সুইচ রিসেট করুন",
   "debug_close": "বন্ধ করুন",
-  "debug_hint": "সুইচগুলো একবার ব্যবহারের পর নিজে থেকেই রিসেট হয়।"
+  "debug_hint": "সুইচগুলো একবার ব্যবহারের পর নিজে থেকেই রিসেট হয়।",
+  "settings": "সেটিংস",
+  "settings_theme": "থিম",
+  "theme_system": "সিস্টেম",
+  "theme_light": "হালকা",
+  "theme_dark": "গাঢ়",
+  "settings_language": "ভাষা",
+  "language_english": "ইংরেজি",
+  "language_bangla": "বাংলা"
 }

@@ -29,7 +29,7 @@ automatic rollback when a save fails.
 | General empty state | "No notices yet" |
 | Unread empty state | "You're all caught up", filter stays selected |
 | Error state + Retry | `NoticeErrorState` |
-| Light + dark, system default | `AppTheme.light` / `.dark`, `ThemeMode.system` |
+| Light + dark, system default | `AppTheme.light` / `.dark`; system by default, persisted override from the header menu |
 | Deterministic debug failures | `MockApiControls` (fail-once, no randomness) |
 | No hardcoded user-facing text | 100 % `easy_localization` keys (enforced by a test) |
 
@@ -38,6 +38,9 @@ automatic rollback when a save fails.
 - **Category filter chips** (All / Unread / Classes / Exams / General) — FR-20.
 - **Attachment chip** with tooltip for notices carrying a URL — FR-22.
 - **Debug bottom sheet** for exercising every failure state without code changes.
+- **Settings menu (⋮)** in the header for switching theme (System / Light / Dark)
+  and language (English / বাংলা) without leaving the screen. The theme choice is
+  persisted; language uses Easy Localization's own persistence.
 - **Accessibility**: screen-reader labels include the notice title, expansion
   state and read/unread status; unread is also conveyed by a `NEW` badge and
   font weight, never by colour alone.
@@ -98,7 +101,7 @@ flutter run --dart-define=MOCK_DELAY_MS=500 --dart-define=MOCK_SAVE_DELAY_MS=300
 ```bash
 dart format .
 flutter analyze                       # expects: No issues found!
-flutter test                           # 72 unit / widget / integration / localization tests
+flutter test                           # 78 unit / widget / integration / localization tests
 ```
 
 ---
@@ -111,10 +114,13 @@ lib/
 ├── app/
 │   ├── app.dart                     # MaterialApp.router, themes, localization
 │   ├── router/app_router.dart       # go_router configuration (/notices only)
+│   ├── settings/                    # persisted ThemeMode controller
 │   ├── localization/                # Easy Localization config + extensions
+│   ├── widgets/                     # settings overflow menu (theme + language)
 │   └── theme/                       # AppColors, AppSpacing, AppTypography, AppTheme
 ├── core/
-│   ├── constants/                   # route, asset paths, SharedPreferences key, delays
+│   ├── constants/                   # route, asset paths, SharedPreferences keys, delays
+│   ├── di/                          # SharedPreferences + LocalStorageService providers
 │   ├── errors/                      # Failure / AppException
 │   ├── network/                     # Dio factory, MockApiHandler, MockApiAdapter
 │   ├── storage/                     # LocalStorageService (read flags only)
@@ -209,8 +215,10 @@ builds because the gesture callback is only wired under `kDebugMode`.
 
 ## 7. Local persistence
 
-Only read flags are stored, under the key
-`campus_ping.read_flags.v1` as a JSON map `{ noticeId: bool }`.
+Read flags are stored under the key `campus_ping.read_flags.v1` as a JSON map
+`{ noticeId: bool }`. The explicit theme override is stored under
+`campus_ping.theme_mode.v1` (`system` / `light` / `dark`); the in-app language
+choice is persisted by Easy Localization.
 
 - `SharedPreferences` is created once in `main()` and injected via a provider
   override.
@@ -249,6 +257,10 @@ Only read flags are stored, under the key
    styles from `AppTypography`. No widget hardcodes brand colours.
 10. **Deterministic failures only.** The debug switches mutate explicit
     booleans consumed once by the mock API.
+11. **Settings live in an overflow menu, not an AppBar or Drawer.** The
+    wireframe's custom header is preserved, the app keeps its single route, and
+    the system theme/locale remain the default until the student explicitly
+    chooses otherwise.
 
 ---
 
@@ -290,13 +302,14 @@ Required screenshots: default list, expanded card, save-failed snackbar,
 loading skeleton, general empty, error, unread empty, light theme, dark theme,
 English, Bangla. Suggested flow for the recording: cold start → skeleton →
 list → expand an unread notice → mark all read → trigger a save failure with
-the debug sheet → Retry → pull-to-refresh → switch to Bangla → switch theme.
+the debug sheet → Retry → pull-to-refresh → open the ⋮ menu → switch to
+Bangla → switch theme (Light/Dark).
 
 ---
 
 ## 12. Test coverage
 
-`flutter test` runs 72 tests:
+`flutter test` runs 78 tests:
 
 - **Core**: time parsing, relative labels, invalid input.
 - **Integration**: the real provider graph (bundled asset → mock API → Dio
@@ -307,8 +320,10 @@ the debug sheet → Retry → pull-to-refresh → switch to Bangla → switch th
 - **Controller**: load, filters, expansion, optimistic read, single/bulk
   rollback, retry, duplicate-tap protection, stale-failure guard, empty states.
 - **Widgets**: header, chips, cards, expansion, snackbar + Retry, all five UI
-  states, pull-to-refresh, Bangla rendering, category filtering.
+  states, pull-to-refresh, Bangla rendering, category filtering, and the
+  settings menu (language switches in place, theme override updates state).
 - **Localization**: en/bn key parity, every `.tr()` key exists, no hardcoded
   user-facing `Text('…')` literals.
 - **Theme**: palettes, contrast separation of unread surfaces, type scale,
-  snackbar colours.
+  snackbar colours, default `ThemeMode.system`, and a persisted override that
+  survives a simulated restart.
