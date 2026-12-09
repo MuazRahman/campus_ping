@@ -1,389 +1,570 @@
 # CampusPing
 
-A single-screen student notice board built with Flutter for the **Notice 101**
-assessment. Students see school announcements, can tell unread notices apart at
-a glance, expand a notice in place, and mark notices read optimistically with
-automatic rollback when a save fails.
+**Stay informed. Never miss a notice.**
 
-> AI assistance is documented prompt-by-prompt in [AI_USAGE_LOG.md](AI_USAGE_LOG.md).
+CampusPing is a single-screen student notice board built with Flutter for the **Notice 101** assessment. Students can browse school announcements, distinguish unread notices, expand a notice in place, and manage read status with optimistic updates and automatic rollback when a save fails.
+
+> AI-assisted development is documented in [`AI_USAGE_LOG.md`](AI_USAGE_LOG.md), including the prompts used, their purpose, and the resulting work.
 
 ---
 
-## 1. Feature overview
+## Table of contents
 
-### Core (all mandatory requirements)
+- [Overview](#overview)
+- [Screenshots](#screenshots)
+- [Demo video](#demo-video)
+- [Features](#features)
+- [Technology stack](#technology-stack)
+- [Getting started](#getting-started)
+- [Project structure](#project-structure)
+- [Architecture](#architecture)
+- [State management](#state-management)
+- [Mock API and failure simulation](#mock-api-and-failure-simulation)
+- [Local persistence](#local-persistence)
+- [Localization and themes](#localization-and-themes)
+- [Testing and quality checks](#testing-and-quality-checks)
+- [Key implementation decisions](#key-implementation-decisions)
+- [Project scope](#project-scope)
+- [Submission checklist](#submission-checklist)
+
+---
+
+## Overview
+
+CampusPing provides a focused notice-browsing experience without unnecessary navigation. The notice list is the main screen; tapping a notice expands it in place rather than opening a separate detail page.
+
+The app includes a deterministic mock API, local read-state persistence, English and Bangla localization, light and dark themes, and testable loading, empty, and error states.
+
+### At a glance
+
+| Item | Details |
+|---|---|
+| Application | CampusPing |
+| Platform | Flutter |
+| Assessment | Notice 101 |
+| Main screen | `/notices` |
+| Notice dataset | 12 notices |
+| Languages | English and Bangla |
+| Themes | System, Light, Dark |
+| State management | Riverpod with code generation |
+| Persistence | SharedPreferences |
+| Backend | Local mock API through Dio |
+
+---
+
+## Screenshots
+
+> Add your captured screenshots to the `screenshots/` directory, then replace the placeholder paths below with the actual filenames. These slots are intentionally left ready for the submission screenshots.
+
+### Main notice experience
+
+| Default notice list | Expanded notice |
+|---|---|
+| ![Default notice list](screenshots/01-notice-list.png) | ![Expanded notice](screenshots/02-expanded-notice.png) |
+| `screenshots/01-notice-list.png` | `screenshots/02-expanded-notice.png` |
+
+### Loading and feedback states
+
+| Loading skeleton | Save failure and retry |
+|---|---|
+| ![Loading skeleton](screenshots/03-loading-skeleton.png) | ![Save failure snackbar](screenshots/04-save-failure.png) |
+| `screenshots/03-loading-skeleton.png` | `screenshots/04-save-failure.png` |
+
+### Empty and error states
+
+| General empty state | Error state | Unread empty state |
+|---|---|---|
+| ![General empty state](screenshots/05-general-empty.png) | ![Error state](screenshots/06-error-state.png) | ![Unread empty state](screenshots/07-unread-empty.png) |
+| `screenshots/05-general-empty.png` | `screenshots/06-error-state.png` | `screenshots/07-unread-empty.png` |
+
+### Themes and localization
+
+| Light theme | Dark theme | Bangla interface |
+|---|---|---|
+| ![Light theme](screenshots/08-light-theme.png) | ![Dark theme](screenshots/09-dark-theme.png) | ![Bangla interface](screenshots/10-bangla.png) |
+| `screenshots/08-light-theme.png` | `screenshots/09-dark-theme.png` | `screenshots/10-bangla.png` |
+
+---
+
+## Demo video
+
+**Screen recording:** [Watch the CampusPing demo](VIDEO_URL_HERE)
+
+> Replace `VIDEO_URL_HERE` with the shareable URL of the approximately 30-second screen recording. Ensure the link permission allows the reviewer to view it.
+
+Suggested recording sequence:
+
+1. Launch the app and show the loading skeleton.
+2. Show the notice list and expand an unread notice.
+3. Swipe right to mark it read, then use Undo.
+4. Swipe left to mark it unread.
+5. Use **Mark all as read**.
+6. Trigger a save failure using the debug panel and demonstrate Retry.
+7. Pull to refresh.
+8. Open the settings menu, switch to Bangla, and change the theme.
+
+---
+
+## Features
+
+### Core assessment requirements
 
 | Requirement | Implementation |
 |---|---|
-| 12 notices, English + Bangla | `assets/data/notices.json` (5 brief seeds + 7 fictional) |
-| All / Unread filters, live unread count | `NoticeFilterChips`, `NoticeState.unreadCount` |
-| Expand in place, no detail route | `NoticeCard` + `AnimatedSize`; only one card open at a time |
-| Optimistic mark-as-read on open | `NoticeNotifier.toggleExpanded` → `_setRead` |
-| Mark all read (optimistic) | `NoticeNotifier.markAllAsRead`, disabled while in flight |
-| Single + bulk rollback | Snapshot restore on failure |
-| Retry from snackbar | `FailureKind`-aware `NoticeNotifier.retry` |
-| Duplicate-operation protection | Per-notice `pendingSaveIds` + epoch guards |
-| Persisted read state | `SharedPreferences`, merged as authoritative on load/refresh |
-| Pull-to-refresh | `RefreshIndicator` on the list and both empty states; the skeleton replaces the list while the request runs |
-| Skeleton loading (5 s) | `NoticeSkeleton`, 5 placeholder cards on initial load, refresh and retry |
-| General empty state | "No notices yet" |
-| Unread empty state | "You're all caught up", filter stays selected |
-| Error state + Retry | `NoticeErrorState` — shown for mock load failures and for an offline device (airplane mode) |
-| Light + dark, system default | `AppTheme.light` / `.dark`; system by default, persisted override from the header menu |
-| Deterministic debug failures | `MockApiControls` (fail-once, no randomness) |
-| No hardcoded user-facing text | 100 % `easy_localization` keys (enforced by a test) |
+| 12 notices in English and Bangla | `assets/data/notices.json` contains 5 brief seed notices and 7 fictional notices |
+| All / Unread filters | `NoticeFilterChips` with a live unread count |
+| Expand notice in place | `NoticeCard` with `AnimatedSize`; no separate detail route |
+| Optimistic mark-as-read | Opening an unread notice updates the UI immediately |
+| Mark all as read | Optimistic bulk update with duplicate-operation protection |
+| Rollback on save failure | Previous state is restored when a single or bulk save fails |
+| Retry | Failure-aware retry action in the snackbar |
+| Read-state persistence | `SharedPreferences`, merged as authoritative during load and refresh |
+| Pull to refresh | `RefreshIndicator`; the list is replaced by a five-card skeleton while refreshing |
+| Loading state | Five placeholder cards |
+| General empty state | “No notices yet” |
+| Unread empty state | “You're all caught up” |
+| Error state | Error UI with Retry, including when the device is offline |
+| Light and dark themes | System theme by default, with a persisted user override |
+| No hardcoded user-facing text | User-facing strings use `easy_localization` keys |
 
-### Bonus (implemented)
+### Additional features
 
-- **Category filter chips** (All / Unread / Classes / Exams / General) — FR-20.
-- **Directional swipe** — FR-21, optional in the brief. Swipe right to mark a
-  notice read, swipe left to mark it unread. The action is optimistic with the
-  same rollback/Retry guarantees as a tap, and a successful swipe shows an
-  **Undo** snackbar that restores the previous state.
-- **Attachment chip** with tooltip for notices carrying a URL — FR-22.
-- **Debug bottom sheet** for exercising every failure state without code changes.
-- **Settings menu (⋮)** in the header for switching theme (System / Light / Dark)
-  and language (English / বাংলা) without leaving the screen. The theme choice is
-  persisted; language uses Easy Localization's own persistence.
-- **Accessibility**: screen-reader labels include the notice title, expansion
-  state and read/unread status; unread is also conveyed by a `NEW` badge and
-  font weight, never by colour alone.
+- **Category filters:** All, Unread, Classes, Exams, and General.
+- **Directional swipe actions:** Swipe right to mark a notice read; swipe left to mark it unread.
+- **Undo:** A successful swipe displays an Undo snackbar.
+- **Attachment chip:** Notices with a URL can show an attachment action.
+- **Settings menu:** The header overflow menu (`⋮`) switches between System / Light / Dark and English / Bangla.
+- **Debug controls:** A debug-only bottom sheet can trigger deterministic load, single-save, and bulk-save failures, or return an empty dataset.
+- **Accessibility:** Screen-reader labels include the notice title, expansion state, and read status. Unread status is communicated through a `NEW` badge and typography, not colour alone.
 
 ---
 
-## 2. Technology stack
+## Technology stack
 
-| Area | Choice |
+| Area | Technology |
 |---|---|
-| UI | Flutter 3.47 / Dart 3.13, Material 3 |
-| State | `flutter_riverpod` + `riverpod_annotation` code generation |
-| Navigation | `go_router` (single `/notices` route) |
+| UI | Flutter 3.47+ / Dart 3.13+, Material 3 |
+| State management | `flutter_riverpod`, `riverpod_annotation` |
+| Navigation | `go_router` |
 | Networking | `dio` with a custom `HttpClientAdapter` mock |
-| Connectivity | `connectivity_plus` — an offline device surfaces the load error / save rollback |
-| Models / state | `freezed` + `json_serializable` (generated only by build_runner) |
-| Localization | `easy_localization` (English + Bangla) |
-| Persistence | `shared_preferences` |
-| Dates | `intl` |
+| Connectivity | `connectivity_plus` |
+| Immutable models and state | `freezed`, `json_serializable` |
+| Code generation | `build_runner` |
+| Localization | `easy_localization` |
+| Local persistence | `shared_preferences` |
+| Date formatting | `intl` |
 
-No Bloc, GetX, Provider or other state-management package is used.
+No Bloc, GetX, or Provider state-management implementation is used in this project.
 
 ---
 
-## 3. Getting started
+## Getting started
 
 ### Prerequisites
 
-- Flutter 3.47+ (Dart 3.13+)
-- A device/emulator, or `-d windows` / `-d chrome`
+- Flutter 3.47 or later
+- Dart 3.13 or later
+- Android Studio / VS Code with Flutter tooling
+- An Android emulator, physical device, or supported desktop/web target
 
-### Run
+Check your installed versions:
+
+```bash
+flutter --version
+dart --version
+```
+
+### 1. Get the source code
+
+Clone the repository:
+
+```bash
+git clone <YOUR_REPOSITORY_URL>
+cd campus_ping
+```
+
+If you already have the project locally, open its root directory instead.
+
+### 2. Install dependencies
 
 ```bash
 flutter pub get
+```
+
+### 3. Generate code
+
+```bash
 dart run build_runner build --delete-conflicting-outputs
+```
+
+This generates the Riverpod and Freezed files used by the application.
+
+### 4. Run the app
+
+```bash
 flutter run
 ```
 
-The app targets `/notices` and loads its mock data after a deliberate
-**5-second** delay so the skeleton state can be inspected.
+The application opens on the `/notices` route. The mock notice request has a deliberate **5-second delay** by default so the loading skeleton can be observed.
 
-### Faster mock responses while developing
+### Configure mock delays
 
-Both delays are compile-time values (`--dart-define`):
+For faster development, the delays can be overridden with Dart defines:
 
 ```bash
-# 500 ms load delay, 300 ms save delay
-flutter run --dart-define=MOCK_DELAY_MS=500 --dart-define=MOCK_SAVE_DELAY_MS=300
+flutter run \
+  --dart-define=MOCK_DELAY_MS=500 \
+  --dart-define=MOCK_SAVE_DELAY_MS=300
 ```
 
 | Define | Default | Purpose |
-|---|---|---|
-| `MOCK_DELAY_MS` | `5000` | `GET /notices` delay (skeleton visibility) |
-| `MOCK_SAVE_DELAY_MS` | `600` | Single/bulk save delay (optimistic update + rollback window) |
-
-### Quality gates
-
-```bash
-dart format .
-flutter analyze                       # expects: No issues found!
-flutter test                           # 98 unit / widget / integration / localization tests
-```
+|---|---:|---|
+| `MOCK_DELAY_MS` | `5000` | Delay for `GET /notices` |
+| `MOCK_SAVE_DELAY_MS` | `600` | Delay for single and bulk save operations |
 
 ---
 
-## 4. Project structure
+## Project structure
 
-```
+The project uses a feature-first structure with separate data, domain, and presentation layers.
+
+```text
 lib/
-├── main.dart                        # SharedPreferences override + ProviderScope
+├── main.dart
 ├── app/
-│   ├── app.dart                     # MaterialApp.router, themes, localization
-│   ├── router/app_router.dart       # go_router configuration (/notices only)
-│   ├── settings/                    # persisted ThemeMode controller
-│   ├── localization/                # Easy Localization config + extensions
-│   ├── widgets/                     # settings overflow menu (theme + language)
-│   └── theme/                       # AppColors, AppSpacing, AppTypography, AppTheme
+│   ├── app.dart
+│   ├── router/
+│   │   └── app_router.dart
+│   ├── settings/
+│   ├── localization/
+│   ├── widgets/
+│   └── theme/
 ├── core/
-│   ├── constants/                   # route, asset paths, SharedPreferences keys, delays
-│   ├── di/                          # SharedPreferences + LocalStorageService providers
-│   ├── errors/                      # Failure / AppException
-│   ├── network/                     # Dio factory, MockApiHandler, MockApiAdapter
-│   ├── storage/                     # LocalStorageService (read flags only)
-│   ├── utils/                       # DateTimeFormatter (relative labels)
-│   └── widgets/                     # AppSnackbar, AppLoadingIndicator
-└── features/notices/
-    ├── data/
-    │   ├── datasources/             # mock API, remote (Dio), local (asset + prefs)
-    │   ├── models/                  # NoticeModel (Freezed + JSON)
-    │   └── repositories/            # NoticeRepositoryImpl
-    ├── domain/
-    │   ├── entities/                # Notice (immutable)
-    │   ├── repositories/            # NoticeRepository (interface)
-    │   └── usecases/                # NoticeUseCases
-    ├── presentation/
-    │   ├── providers/               # NoticeNotifier (Riverpod codegen)
-    │   ├── states/                  # NoticeState (Freezed), filters, status
-    │   ├── screens/                 # NoticesScreen
-    │   └── widgets/                 # header, chips, list, card, states, debug panel
-    └── di/providers.dart            # composition root (data wired behind interfaces)
+│   ├── constants/
+│   ├── di/
+│   ├── errors/
+│   ├── network/
+│   ├── storage/
+│   ├── utils/
+│   └── widgets/
+└── features/
+    └── notices/
+        ├── data/
+        │   ├── datasources/
+        │   ├── models/
+        │   └── repositories/
+        ├── domain/
+        │   ├── entities/
+        │   ├── repositories/
+        │   └── usecases/
+        ├── presentation/
+        │   ├── providers/
+        │   ├── states/
+        │   ├── screens/
+        │   └── widgets/
+        └── di/
+            └── providers.dart
+
+assets/
+├── data/
+│   └── notices.json
+└── translations/
+    ├── en.json
+    └── bn.json
+
+test/
 ```
 
-**Dependency direction:** `presentation → domain ← data`. Presentation imports
-domain entities, state, use cases and DI providers — never a datasource, model
-or repository implementation. `di/providers.dart` is the only place that knows
-the concrete data classes.
+### Layer responsibilities
+
+- **Presentation:** Screens, widgets, UI state, and user interactions.
+- **Domain:** Framework-independent entities, repository contracts, and use cases.
+- **Data:** JSON models, data sources, mock API integration, and repository implementation.
+- **Core:** Shared networking, persistence abstractions, errors, constants, and utilities.
+- **Dependency injection:** `features/notices/di/providers.dart` wires concrete data implementations behind domain interfaces.
+
+**Dependency direction:** `presentation → domain ← data`.
+
+Presentation code depends on domain abstractions; it does not directly depend on data sources, transport models, or repository implementations.
 
 ---
 
-## 5. State management
+## Architecture
 
-- A generated `noticeProvider` exposes `NoticeNotifier`, a
-  `Notifier<NoticeState>` (not `AsyncNotifier`). The explicit `NoticeStatus`
-  enum (`initial/loading/loaded/error`) plus Freezed fields such as
-  `pendingSaveIds` and `bulkSaveInProgress` make each UI state unambiguous.
-- `NoticeState` is immutable (Freezed) and derives everything the UI needs:
-  `unreadCount`, `visibleNotices`, `canMarkAllRead`, `isGeneralEmpty`,
-  `isUnreadEmpty`.
-- Widgets call controller methods only (`load`, `refresh`, `selectFilter`,
-  `toggleExpanded`, `setReadFromSwipe`, `undoSwipe`, `markAllAsRead`, `retry`);
-  business rules never live in the widget tree.
+### Data flow
+
+```text
+NoticesScreen / Widgets
+        |
+        v
+NoticeNotifier (Riverpod)
+        |
+        v
+Notice use cases
+        |
+        v
+NoticeRepository (domain contract)
+        |
+        v
+NoticeRepositoryImpl
+        |
+        +----------------------+
+        |                      |
+        v                      v
+Remote data source       Local data source
+        |                      |
+        v                      v
+Dio + MockApiAdapter     Asset JSON + SharedPreferences
+        |
+        v
+NoticeMockApi
+```
+
+The mock API is local; it does not require a live backend server.
+
+### Navigation
+
+The app intentionally has one main route:
+
+- `/notices` — notice list, filters, expanded notice content, and settings.
+
+A separate notice detail screen is not implemented because the assessment requires in-place expansion.
+
+---
+
+## State management
+
+CampusPing uses Riverpod with code generation.
+
+- `noticeProvider` exposes `NoticeNotifier`, a `Notifier<NoticeState>`.
+- `NoticeState` is immutable and generated with Freezed.
+- `NoticeStatus` explicitly represents `initial`, `loading`, `loaded`, and `error`.
+- Derived state includes `unreadCount`, `visibleNotices`, `canMarkAllRead`, `isGeneralEmpty`, and `isUnreadEmpty`.
+- Widgets call controller methods; business rules remain outside the widget tree.
+
+The controller exposes operations such as `load`, `refresh`, `selectFilter`, `toggleExpanded`, `setReadFromSwipe`, `undoSwipe`, `markAllAsRead`, and `retry`.
 
 ### Optimistic updates and rollback
 
-1. Tapping an unread card expands it, flips `isRead` in state immediately and
-   adds the id to `pendingSaveIds`.
-2. The save runs through the repository. On success the flag is persisted.
-3. On failure the card is rolled back to unread and a `save` failure is exposed;
-   the screen shows the dark-navy snackbar with an amber **RETRY** action.
-4. Repeated taps reuse the pending marker, so one notice can never fire two
-   saves. Each save carries an epoch; a stale failure cannot roll back a newer
-   bulk success, and a bulk snapshot rollback is only applied by the latest bulk
-   operation.
-5. Swipes use the same path with an explicit target state:
-   `setReadFromSwipe(id, isRead)` ignores no-ops and in-flight saves, applies the
-   flip optimistically, and on success returns `true` so the screen can show the
-   **Undo** snackbar. Undo only reverts if the notice still shows the state that
-   swipe produced, so a later change is never clobbered. A failed swipe rolls
-   back and exposes a `save` failure whose `targetRead` lets Retry re-apply the
-   exact direction.
+1. When an unread notice is opened, its read state changes immediately in the UI.
+2. The notice ID is tracked while the save request is in progress.
+3. The repository sends the save operation through the mock API.
+4. On success, the updated read flag is persisted locally.
+5. On failure, the previous state is restored and the UI exposes a Retry action.
+6. Pending-operation markers and epoch guards prevent duplicate saves and stale failures from overwriting newer state.
 
-### Pull-to-refresh
+Single and bulk operations both support rollback.
 
-`RefreshIndicator` triggers `refresh()`, which sets `NoticeStatus.loading` and
-`isRefreshing`. The body swaps the list for the same 5-card skeleton used on
-initial load, matching the brief's required states ("refresh in progress").
-Previous notices stay in state, so a failed refresh falls back to the existing
-list plus a RETRY snackbar instead of an error screen. Local read flags are
-merged as authoritative, and the selected filter plus expanded card survive the
-round trip.
+### Directional swipe and Undo
+
+- Swipe right means **mark as read**.
+- Swipe left means **mark as unread**.
+- The card is not dismissed; it returns to the notice list.
+- A successful swipe displays an Undo snackbar.
+- Undo only reverts the action if the notice still has the state produced by that swipe, preventing a later change from being overwritten.
+- Failed swipe operations roll back and can be retried.
+
+### Pull to refresh
+
+Pulling down triggers `refresh()`. During refresh, the five-card skeleton is displayed. Existing notice data remains available in state so a failed refresh can recover to the previous list and show a retry message. Local read flags remain authoritative after the refreshed server data is merged.
 
 ---
 
-## 6. Mock API
+## Mock API and failure simulation
 
-The assessment asks for a mock adapter on top of Dio. `dio_http_mock_adapter`
-does not exist on pub.dev (the real package is `http_mock_adapter`), so the app
-uses a **custom Dio `HttpClientAdapter`** (`MockApiAdapter`) backed by a
-`MockApiHandler`. This keeps the genuine Dio pipeline (status codes, headers,
-`DioException` handling) while giving full control over delays and failures.
+The assessment calls for a mock API through Dio. CampusPing uses a custom `HttpClientAdapter` (`MockApiAdapter`) backed by a `MockApiHandler`. This preserves the Dio request/response pipeline while allowing controlled delays and deterministic failures.
 
-Endpoints served by `NoticeMockApi`:
+### Mock endpoints
 
 | Method | Path | Behaviour |
 |---|---|---|
-| `GET` | `/notices` | Returns the 12 seeded notices + `server_time`; supports `?filter=unread` |
-| `POST` | `/notices/{id}/read` | Marks one notice read; `404` for unknown ids |
-| `POST` | `/notices/{id}/unread` | Marks one notice unread; `404` for unknown ids |
-| `POST` | `/notices/read-all` | Marks all notices read; returns `{ "updated": n }` |
+| `GET` | `/notices` | Returns the 12 seeded notices and server time; supports `?filter=unread` |
+| `POST` | `/notices/{id}/read` | Marks one notice as read |
+| `POST` | `/notices/{id}/unread` | Marks one notice as unread |
+| `POST` | `/notices/read-all` | Marks all notices as read |
 
-The fake API keeps an in-memory `_readIds` set for the process lifetime,
-seeded from `is_read` in the JSON asset. Delays and failures are deterministic —
-there is no randomness anywhere.
+Unknown notice IDs return `404` for single-notice operations.
 
-### Debug failure switches
+The mock API maintains an in-memory read-ID set for the lifetime of the process. It is seeded from the JSON asset. Delays and failure switches are deterministic; no random failure behaviour is used.
 
-In a **debug build**, long-press the **"Notices"** title to open the mock debug
-sheet:
+### Debug failure controls
+
+In a **debug build**, long-press the **Notices** title to open the mock debug sheet.
+
+Available controls:
 
 - Fail next load
 - Fail next single save
 - Fail next bulk save
 - Return empty dataset
 
-Every switch is **fail-once** and resets itself after firing, so a Retry can
-succeed without changing anything else. The sheet is unreachable in release
-builds because the gesture callback is only wired under `kDebugMode`.
+Each failure switch is consumed once. After a failure, Retry can be used to attempt the operation again. The debug gesture is only wired in debug mode.
 
 ### Offline behaviour
 
-The data is served by a local mock, so simply unplugging the network would not
-normally change anything. To honour the brief's acceptance test ("turn off the
-internet to see the error state"), `NetworkStatus` (`connectivity_plus`) is
-checked before every simulated request:
+Because the API is local, disconnecting the device from the internet would not normally cause a request failure. To make the assessment's offline acceptance scenario demonstrable, `NetworkStatus` uses `connectivity_plus` before simulated requests.
 
-- **Load / refresh offline** → `FailureKind.load` → full error state with
-  **Retry**. Reconnect and tap **Retry** → the list loads.
-- **Save offline** → rollback plus the "Couldn't mark as read/unread" snackbar
-  with **Retry**.
+- **Load / refresh while offline:** the app shows the load error state with Retry.
+- **Save while offline:** the optimistic change is rolled back and a save-failure snackbar is shown.
+- **After reconnecting:** Retry can attempt the operation again.
 
-`ConnectivityNetworkStatus` reads the real device state and fails **open**: if
-the plugin is unavailable (plain unit tests), the mock API answers normally.
+The connectivity check fails open if the plugin is unavailable, which keeps plain unit tests and unsupported environments from being blocked.
 
 ---
 
-## 7. Local persistence
+## Local persistence
 
-Read flags are stored under the key `campus_ping.read_flags.v1` as a JSON map
-`{ noticeId: bool }`. The explicit theme override is stored under
-`campus_ping.theme_mode.v1` (`system` / `light` / `dark`); the in-app language
-choice is persisted by Easy Localization.
+`SharedPreferences` stores read flags and the selected theme override.
 
-- `SharedPreferences` is created once in `main()` and injected via a provider
-  override.
-- Locally stored flags are **authoritative** when server data is merged, so a
-  refresh or app restart cannot resurrect a notice the student already read.
-- Flags are written only **after** the mock server accepts the change. A failed
-  save therefore leaves the previously persisted state untouched, matching the
-  rollback shown in the UI.
-
----
-
-## 8. Key implementation decisions
-
-1. **Custom Dio adapter over a fake class.** The brief permits a plain fake;
-   the PRD asks for a mock adapter. A custom `HttpClientAdapter` satisfies both
-   and avoids a dependency on a package that does not exist.
-2. **Explicit controller instead of `AsyncNotifier`.** Optimistic writes,
-   per-item pending sets and epoch-based stale-failure guards need more control
-   than `AsyncValue` provides.
-3. **Domain entity separate from the transport model.** `NoticeModel` owns
-   snake_case JSON; `Notice` is the stable domain shape. Read state is injected
-   during mapping so the repository can apply local flags.
-4. **Local flags are authoritative; remote failures never mutate storage.**
-   The repository is the only place where merging and persistence happen.
-5. **`published_at` stays a time-of-day string.** The brief's schema is kept
-   verbatim; relative labels (`2 h ago`, `Yesterday`, `Mon`) are derived in the
-   presentation layer by `DateTimeFormatter`/`RelativeTimeL10n`.
-6. **One configurable delay.** 5 s by default for the loading demonstration,
-   overridable at compile time for comfortable development.
-7. **Wrap, don't scroll, the filter chips.** Matches the supplied wireframe
-   (two rows on narrow phones).
-8. **No detail route at all.** The router contains exactly one route; expansion
-   is local widget state driven by `expandedNoticeId`.
-9. **Theme tokens instead of inline values.** `AppColors` is a `ThemeExtension`;
-   widgets read `context.colors`, spacing comes from `AppSpacing`, and text
-   styles from `AppTypography`. No widget hardcodes brand colours.
-10. **Deterministic failures only.** The debug switches mutate explicit
-    booleans consumed once by the mock API.
-11. **Settings live in an overflow menu, not an AppBar or Drawer.** The
-    wireframe's custom header is preserved, the app keeps its single route, and
-    the system theme/locale remain the default until the student explicitly
-    chooses otherwise.
-12. **Directional swipe instead of a toggle.** Right always means read and left
-    always means unread, matching the physical gesture to the intent. The
-    direction mapping never changes mid-animation, no-op directions snap back
-    silently, and every card keeps the same gesture map while a save is in
-    flight. The card is never dismissed; it always returns to the list.
-13. **Directional swipe lives beside tap, not instead of it.** Tapping still
-    expands and marks read, so the mandatory flow is untouched; swipe is an
-    additive, optional path routed through the same controller guarantees.
-14. **Light palette tuned for readable contrast.** The brief's starting
-    secondary grey (`#98A2B3`) is only ~2.6:1 on white, which made read titles,
-    metadata and icons look washed out. It is darkened to `#5B6B76` (≥4.5:1 on
-    every light surface), the page background is lightly tinted so white cards
-    stand out, and the card border is strengthened. The brand cyan is unchanged.
-15. **Connectivity is checked, then the mock answers.** Because the mock is
-    local, `connectivity_plus` is consulted first so airplane mode still produces
-    the required error state and rollback. It fails open, so tests and platforms
-    without the plugin are never blocked.
-
----
-
-## 9. What was intentionally cut
-
-- ~~**Swipe to mark read/unread with undo (FR-21)**~~ — implemented after the
-  first delivery; see the directional swipe note in §1 and §8.
-- **Separate notice detail screen** — explicitly forbidden by the brief.
-- **Notice images, search, pagination, push notifications** — out of scope.
-- **Localization beyond English/Bangla** — not required.
-- **Backend integration** — the brief requires a mock API.
-
-## 10. What I would do with more time
-
-- Per-filter empty states ("No exam notices") instead of the generic state.
-- Golden tests for light/dark and en/bn at phone size, wired into CI.
-- Integration tests that cold-start the app to prove persistence end-to-end.
-- Animate the unread count and card expansion with shared-axis transitions.
-- Adaptive layout (tablet two-pane) and a real backend behind the same
-  repository interface.
-
----
-
-## 11. Submission assets
-
-| Asset | Status |
+| Key | Stored value |
 |---|---|
-| Source code | ✅ |
-| ≥3 meaningful Git commits | ✅ (see `git log`) |
-| Clean `flutter analyze` + formatted code | ✅ |
-| README | ✅ |
-| `AI_USAGE_LOG.md` | ✅ |
-| Screenshots (all required states, one phone) | ⏳ to be captured by the submitter |
-| ~30 s screen recording | ⏳ to be recorded by the submitter |
+| `campus_ping.read_flags.v1` | JSON map of `{ noticeId: bool }` |
+| `campus_ping.theme_mode.v1` | `system`, `light`, or `dark` |
 
-Required screenshots: default list, expanded card, save-failed snackbar,
-loading skeleton, general empty, error, unread empty, light theme, dark theme,
-English, Bangla. Suggested flow for the recording: cold start → skeleton →
-list → expand an unread notice → swipe right to mark read and Undo → swipe left
-to mark unread → mark all read → trigger a save failure with the debug sheet →
-Retry → pull-to-refresh → open the ⋮ menu → switch to Bangla → switch theme
-(Light/Dark).
+The in-app language selection is persisted by Easy Localization.
+
+- `SharedPreferences` is initialized once in `main()` and injected through a provider override.
+- Local read flags are authoritative when remote/mock data is loaded or refreshed.
+- Read flags are persisted only after the mock API accepts the save.
+- A failed save therefore does not overwrite the previously persisted state.
 
 ---
 
-## 12. Test coverage
+## Localization and themes
 
-`flutter test` runs 98 tests:
+### Localization
 
-- **Core**: time parsing, relative labels, invalid input.
-- **Integration**: the real provider graph (bundled asset → mock API → Dio
-  adapter → repository → `SharedPreferences`) loads 12 notices, persists read
-  flags and keeps them after a simulated restart (fresh container), and turns an
-  offline device into a typed failure that recovers once reconnected.
-- **Data**: JSON model mapping, mock API routes/status codes/fail-once
-  switches, repository merging, persistence, failure paths, offline load/refresh
-  and offline save rollback, 12-record dataset.
-- **Controller**: load, filters, expansion, optimistic read, directional swipe,
-  undo, no-op/in-flight swipe guards, single/bulk rollback, retry, duplicate-tap
-  protection, stale-failure guard, empty states.
-- **Widgets**: header, chips, cards, expansion, snackbar + Retry, swipe right /
-  left with Undo, failed swipe rollback, all five UI states, pull-to-refresh
-  (including the skeleton shown while refreshing), Bangla rendering, category
-  filtering, and the settings menu (language switches in place, theme override
-  updates state).
-- **Localization**: en/bn key parity, every `.tr()` key exists, no hardcoded
-  user-facing `Text('…')` literals.
-- **Theme**: palettes, WCAG AA contrast for light secondary text on every
-  surface, card/background separation, contrast separation of unread surfaces,
-  type scale, snackbar colours, default `ThemeMode.system`, and a persisted
-  override that survives a simulated restart.
+The app supports:
+
+- English (`en`)
+- Bangla (`bn`)
+
+User-facing strings are stored in `assets/translations/en.json` and `assets/translations/bn.json` and resolved through Easy Localization. A localization test checks translation-key parity and guards against hardcoded user-facing text.
+
+Use the header's `⋮` menu to switch languages without leaving the notice screen.
+
+### Theme
+
+The app supports:
+
+- System
+- Light
+- Dark
+
+System theme is the default. A manually selected theme is saved in SharedPreferences and restored on the next launch.
+
+Colors, spacing, and typography are centralized through theme tokens (`AppColors`, `AppSpacing`, and `AppTypography`) rather than scattered inline values.
+
+---
+
+## Testing and quality checks
+
+Run the following before submitting:
+
+```bash
+dart format .
+flutter analyze
+flutter test
+```
+
+The project development log records a checkpoint of **98 passing tests**. Re-run the commands above against the final submitted code and update this README if the result changes.
+
+### Covered areas
+
+- Date parsing and relative-time formatting.
+- JSON model mapping and the 12-notice dataset.
+- Mock API routes, status codes, and fail-once controls.
+- Repository mapping, local/remote read-state merging, persistence, and failure paths.
+- Offline load, refresh, and save rollback.
+- Controller loading, filters, expansion, optimistic updates, swipe, Undo, retry, and duplicate-operation guards.
+- Single and bulk rollback, including stale-failure protection.
+- Widget loading, error, empty, refresh, snackbar, swipe, localization, and settings states.
+- Translation-key parity and absence of hardcoded user-facing text.
+- Theme defaults, persistence, and light-theme contrast checks.
+
+---
+
+## Key implementation decisions
+
+1. **Custom Dio adapter:** Uses Dio's actual adapter interface while keeping mock responses and failures under application control.
+2. **Explicit `Notifier` state:** Makes optimistic updates, pending operations, and rollback coordination explicit.
+3. **Separate domain entity and data model:** The transport model owns JSON mapping; the domain entity represents the app's notice data.
+4. **Repository abstraction:** Keeps presentation logic independent of the mock API and local storage implementation.
+5. **Local read flags are authoritative:** Refreshing remote/mock data does not unexpectedly mark previously read notices as unread.
+6. **Single notice route:** Expansion happens in place, as required by the assessment.
+7. **Centralized theme tokens:** Keeps color, spacing, and typography consistent across the app.
+8. **Deterministic failure controls:** Makes loading, error, retry, and rollback scenarios repeatable during review.
+9. **Directional swipe:** The gesture direction maps consistently to the intended action; the card is never dismissed.
+10. **System defaults with optional overrides:** The app follows the device theme by default while allowing an explicit theme or language selection.
+
+---
+
+## Project scope
+
+### Included
+
+- Notice list and filtering
+- In-place notice expansion
+- Read/unread state changes
+- Optimistic single and bulk updates with rollback
+- Swipe actions and Undo
+- Local persistence
+- Mock API through Dio
+- Loading, empty, and error states
+- Offline error demonstration
+- English and Bangla localization
+- Light, dark, and system themes
+- Debug failure controls
+- Automated tests
+
+### Not included
+
+- A production backend or authentication system
+- Push notifications
+- Notice search or pagination
+- Notice images
+- A separate notice detail route
+- Additional languages beyond English and Bangla
+
+---
+
+## Submission checklist
+
+| Deliverable | Status |
+|---|---|
+| Flutter source code | Completed |
+| Meaningful Git commit history | Verify with `git log` before submission |
+| Formatted code | Re-run `dart format .` |
+| Static analysis | Re-run `flutter analyze` |
+| Automated tests | Re-run `flutter test` |
+| README | This document |
+| AI usage log | [`AI_USAGE_LOG.md`](AI_USAGE_LOG.md) |
+| Screenshots | To be added in `screenshots/` |
+| Screen recording | Add the shareable URL above |
+
+### Suggested screenshot checklist
+
+- [ ] Default notice list
+- [ ] Expanded notice
+- [ ] Save-failed snackbar
+- [ ] Loading skeleton
+- [ ] General empty state
+- [ ] Error state
+- [ ] Unread empty state
+- [ ] Light theme
+- [ ] Dark theme
+- [ ] Bangla interface
+
+---
+
+## AI usage
+
+AI assistance was used during planning, implementation, debugging, and verification. The development prompts and their outcomes are documented in [`AI_USAGE_LOG.md`](AI_USAGE_LOG.md).
+
+The log is intended to show the actual AI-assisted workflow, not to claim that generated code was accepted without review. The implementation, tests, and final submission should be reviewed and verified by the developer.
+
+---
+
+## License
+
+This project was created for the Notice 101 assessment. Add a license here if the repository is intended for public reuse.

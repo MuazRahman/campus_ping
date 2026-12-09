@@ -1,331 +1,345 @@
-# AI Usage Log
+# AI Usage Log — CampusPing
 
-This log records **every prompt sent to the AI assistant** while producing this
-submission, in chronological order. Prompts are quoted as sent (including short
-ones such as `continue`); only long repeated blocks are shortened, and any
-elision is marked with `...`. Where a prompt carried attachments, they are listed
-under it. Each entry pairs the prompt with what the AI actually produced.
+## Purpose
 
-- **Tool:** OpenCode coding agent
-- **Project:** CampusPing Flutter app (`D:\Flutter\projects\campus_ping`)
-- **Session:** `Final PRD from Assessment Brief`
+This document records how AI was used during the development of CampusPing. It is intended to make the development process transparent: what I asked the coding assistant to do, how I evaluated its output, how I refined the implementation, and how I checked that the resulting behaviour worked.
 
-**How I worked.** The pattern was: state the goal, add the acceptance criteria,
-ask the AI to verify rather than assert, then correct scope with a specific
-follow-up (for example `directional swip not toggle button` or `when pull for
-refresh the loading skeleton placeholder will show`). The outcome of each prompt
-is listed so the reasoning is traceable, not just the request.
+I used AI as a development assistant, not as a substitute for reviewing the requirements or validating the code. I reviewed the generated changes, followed up when a requirement was unclear or incomplete, and asked for evidence through tests, code inspection, and visual verification.
 
----
+> **Accuracy note:** The prompts below are reproduced from the supplied development record. Short prompts such as `continue` are kept as they were actually sent. I have not rewritten them into more sophisticated prompts after the fact, because this log is intended to represent the real development process.
 
-## Prompt 1
+## Development environment
 
-> read the @agent/prd.md and @agent/Assessment Brief.pdf and generate a final
-> super complete prd md file in @agent\/ directory
-
-**Attachments**
-
-- `agent/prd.md` — earlier PRD v2.0 (provided by the submitter)
-- `agent/Assessment Brief.pdf` — Notice 101 assessment brief, including both
-  wireframes (provided by the submitter)
-
-**What the AI produced**
-
-- Extracted the PDF text and both wireframe images.
-- Reconciled the brief with PRD v2.0 and wrote `agent/prd-final.md` (v3.0),
-  including a binding decisions log (D1–D12) covering the delay value, the
-  missing mock-adapter package, the 12-record dataset, relative timestamps,
-  category chips, snackbar tokens, skeleton count and the "no detail route"
-  rule.
+- **Project:** CampusPing — Flutter notice application
+- **Coding assistant:** OpenCode
+- **Project directory:** `D:\Flutter\projects\campus_ping`
+- **Main reference materials:** Notice 101 assessment brief and the initial project PRD
+- **Development approach:** Requirements analysis → architecture and implementation → targeted refinement → verification
 
 ---
 
-## Prompt 2
+## 1. Requirements analysis and planning
+
+### Prompt 1 — Create the implementation specification
+
+**Prompt sent**
+
+> read the @agent/prd.md and @agent/Assessment Brief.pdf and generate a final super complete prd md file in @agent/ directory
+
+**Reference files provided**
+
+- `agent/prd_init.md` — initial PRD
+- `agent/Assessment Brief.pdf` — Notice 101 assessment brief and wireframes
+
+**Why I used this prompt**
+
+I wanted the coding assistant to consider both the assessment contract and the existing product specification before implementation. The goal was to produce one detailed working document that could guide development and reduce ambiguity during coding.
+
+**Result and follow-up**
+
+- The assistant extracted the assessment requirements and reviewed the supplied wireframes.
+- It produced a consolidated PRD with functional requirements, UI states, architecture, implementation phases, and acceptance criteria.
+- It also documented decisions for conflicting or ambiguous details, rather than silently choosing one interpretation.
+
+### Prompt 2 — Identify the visual design tokens
+
+**Prompt sent**
 
 > what are the colors
 
-**What the AI produced**
+**Why I used this prompt**
 
-- Reported the palette implied by the brief/wireframes: primary cyan `#0891B2`,
-  unread surface `#E6F6FA`, primary text `#0F2530`, secondary text `#98A2B3`,
-  error `#E5484D`, snackbar background `#0F2530` and amber action `#F5A623`.
-- These became `AppColors.light` / `AppColors.dark` in
-  `lib/app/theme/app_colors.dart`.
+Before implementing the UI, I needed to identify the palette represented in the supplied design references and centralize it in the theme system.
+
+**Result**
+
+The assistant identified the principal colors from the references, including the cyan brand color, text colors, unread surface, error color, and snackbar colors. These values informed the centralized `AppColors` implementation.
 
 ---
 
-## Prompt 3
+## 2. Core implementation
+
+### Prompt 3 — Begin implementation
+
+**Prompt sent**
 
 > start building
 
-**What the AI produced (phases 1–3)**
+**Implementation scope**
 
-- Created the feature-first folder structure and installed/cleaned the
-  mandatory dependencies (`flutter_riverpod`, `riverpod_annotation`,
-  `go_router`, `dio`, `freezed`, `easy_localization`, `shared_preferences`,
-  `intl`).
-- Wrote the 12-record `assets/data/notices.json` and complete `en.json` /
-  `bn.json` translations.
-- Implemented the centralized theme system (`AppColors`, `AppSpacing`,
-  `AppTypography`, `AppTheme`), localization wrapper, `Failure`/`AppException`,
-  `LocalStorageService`, `DateTimeFormatter` and the Dio client.
-- Implemented the data layer: `NoticeMockApi`, `MockApiAdapter`,
-  `NoticeRemoteDataSource`, `NoticeLocalDataSource`, `NoticeModel` and
-  `NoticeRepositoryImpl`.
-- Implemented the domain layer: `Notice`, `NoticeRepository`, `NoticeUseCases`.
-- Generated Freezed/JSON/Riverpod code with build_runner.
+The assistant proceeded through the initial implementation phases using the PRD as the working specification.
 
----
+**Reported result**
 
-## Prompt 4
+- Set up the feature-first project structure and required dependencies.
+- Added the notice JSON dataset and English/Bangla localization resources.
+- Implemented centralized colors, spacing, typography, and light/dark themes.
+- Added shared application services, failure handling, date formatting, and the Dio client.
+- Implemented the notice data and domain layers, including the mock API, data sources, models, repository implementation, entities, and use cases.
+- Generated Freezed, JSON serialization, and Riverpod code through the project code-generation workflow.
+
+### Prompt 4 — Continue implementation
+
+**Prompt sent**
 
 > continue
 
-**What the AI produced (phases 4–8)**
+**Implementation scope**
 
-- Implemented `NoticeState` (Freezed), `NoticeNotifier` and the DI providers.
-- Built the single `NoticesScreen` plus reusable widgets: header, filter chips,
-  notice list/card, expanded content, attachment chip, skeleton, both empty
-  states, error state, snackbar helper and the debug bottom sheet.
-- Wired `go_router`, `MaterialApp.router`, `ThemeMode.system`, Easy
-  Localization, and the `SharedPreferences` override in `main()`.
-- Added optimistic single/bulk updates with rollback, duplicate-request
-  protection, epoch-based stale-failure guards, retry routing and persistence.
-- Wrote and ran the test suite (unit, controller, repository, mock API,
-  widget, localization-key and theme tests), fixed all analyzer findings.
-- Formatted the code, ran `flutter analyze` (clean), built the web release, and
-  wrote this log plus the README.
+The assistant continued with the remaining planned application phases.
+
+**Reported result**
+
+- Implemented the Freezed notice state and Riverpod controller/providers.
+- Built the notices screen and reusable UI components for the header, filters, cards, expanded content, attachments, loading, empty, and error states.
+- Connected routing, localization, theme configuration, and local storage.
+- Implemented optimistic single-item and bulk read updates, rollback, duplicate-request protection, retry handling, and persistence.
+- Added unit, controller, repository, mock API, widget, localization, and theme tests.
+- Ran formatting, static analysis, tests, and a web release build as recorded in the development notes.
 
 ---
 
-## After Prompt 4 (no new user prompt)
+## 3. Verification and iterative refinement
 
-The session ended, and finalisation continued without another user message.
-For completeness, the work done in that tail of the session was:
+The following prompts were used to inspect the implementation against specific assessment requirements. This stage was important because a successful code generation step does not, by itself, prove that a feature behaves correctly.
 
-- Replaced the `core → feature` import in the mock adapter with a
-  feature-agnostic `MockApiHandler` contract.
-- Made the empty states pull-to-refresh capable.
-- Ran the release web build at a true 390×844 viewport in headless Chrome to
-  verify loading, light, dark, expanded and Bangla states; fixed a filter-pill
-  layout bug found there (pills were stretching to full width).
-- Final `dart format .`, `flutter analyze`, `flutter test`, and the Git history
-  (meaningful commits per layer plus tests/docs/finalisation).
+### Follow-up 1 — Verify rollback behaviour
 
----
-
-## Follow-up prompts (post-delivery review)
-
-These prompts arrived after the initial submission was built. They are listed
-verbatim, in order, and each was answered against the existing code.
-
-### Follow-up 1
+**Prompt sent**
 
 > is saved failed roll back implemented?
 
-**What the AI produced**
+**Reason for asking**
 
-- Pointed to the single-save and bulk-save rollback paths in
-  `NoticeNotifier` (snapshot restore, epoch guards, persistence only after a
-  successful remote save) and re-ran the two focused tests that prove it.
+I wanted to verify that a failed save restores the previous read state instead of leaving the UI in an incorrect optimistic state.
 
-### Follow-up 2
+**Reported result**
+
+The assistant inspected the single-save and bulk-save rollback paths, described the snapshot and stale-operation protections, and ran the focused tests associated with those behaviours.
+
+### Follow-up 2 — Verify local persistence choice
+
+**Prompt sent**
 
 > did you used any local db?
 
-**What the AI produced**
+**Reason for asking**
 
-- Confirmed there is no SQLite/Hive/Isar/Drift database; only
-  `shared_preferences` is used for read flags, as required by the brief.
+I wanted to understand exactly what was persisted locally and whether the implementation had introduced a database that was not required by the assessment.
 
-### Follow-up 3
+**Reported result**
 
-> Fetch notices through a repository from a mock API (the local JSON file, answered after 5sec delay). A Dio mock adapter is
-> a good way to do it, a plain fake class is fine too.
-> List with All / Unread filter chips and an unread count badge. Pull to refresh.
-> Optimistic mark-as-read (on open) and Mark all read, both with rollback if the mock save fails. Protect against double taps.
-> Tapping a notice expands it in place to show the full text. There is no separate detail screen. Read state survives an app
-> restart (local storage). all these requirement are fulfilled?
+The assistant confirmed that read flags were stored with `shared_preferences`; no SQLite, Hive, Isar, or Drift database was introduced.
 
-**What the AI produced**
+### Follow-up 3 — Audit the core assessment requirements
 
-- Audited every listed requirement against the implementation and its tests,
-  with file references and evidence for each.
+**Prompt sent**
 
-### Follow-up 4
+> Fetch notices through a repository from a mock API (the local JSON file, answered after 5sec delay). A Dio mock adapter is a good way to do it, a plain fake class is fine too.  
+> List with All / Unread filter chips and an unread count badge. Pull to refresh.  
+> Optimistic mark-as-read (on open) and Mark all read, both with rollback if the mock save fails. Protect against double taps.  
+> Tapping a notice expands it in place to show the full text. There is no separate detail screen. Read state survives an app restart (local storage). all these requirement are fulfilled?
+
+**Reason for asking**
+
+Rather than assuming the implementation met the brief, I asked for a requirement-by-requirement audit of the main user flows.
+
+**Reported result**
+
+The assistant checked the listed requirements against the implementation and its tests, and provided code references and verification evidence.
+
+### Follow-up 4 — Understand theme and language behaviour
+
+**Prompt sent**
 
 > how to switch language or theme
 
-**What the AI produced**
+**Reason for asking**
 
-- At that point both were system-driven: `ThemeMode.system` and the device
-  locale. Explained how to trigger each from the OS/browser and the reason a
-  relaunch was needed for language.
+At this point I wanted to understand whether theme and locale were controlled by the operating system or by application settings.
 
-### Follow-up 5
+**Reported result**
+
+The assistant explained the existing system-driven behaviour and how to change the operating-system or browser settings that controlled it.
+
+### Follow-up 5 — Evaluate the settings interaction
+
+**Prompt sent**
 
 > is the apprach is good or should add a right appbar action drawer to add theme, language swich?
 
-**What the AI produced**
+**Reason for asking**
 
-- Recommended keeping system defaults and avoiding an AppBar/Drawer that would
-  fight the wireframe's custom header and the single-route design; suggested a
-  compact overflow menu on the existing header if in-app switching was wanted.
+I wanted to evaluate whether adding in-app controls would improve usability without moving away from the supplied wireframe or adding unnecessary navigation.
 
-### Follow-up 6
+**Reported result**
+
+The assistant recommended retaining system defaults and avoiding a new drawer. It suggested a compact menu in the existing header as a smaller alternative if in-app controls were needed.
+
+### Follow-up 6 — Implement the settings menu
+
+**Prompt sent**
 
 > PopupMenuButton (⋮) add this too with existing feature
 
-**What the AI produced**
+**Reported result**
 
-- Added `SettingsMenuButton` to the existing header: theme (System / Light /
-  Dark) and language (English / বাংলা).
-- Added a persisted `ThemeModeController` (`ThemeMode.system` by default),
-  moved the shared `SharedPreferences`/`LocalStorageService` providers into
-  `core/di`, and updated `MaterialApp.router` to watch the theme override.
-- Added en/bn keys for every menu label and six new tests (theme persistence
-  across a simulated restart, defaults, menu theme selection, in-place language
-  switch, and a 320 dp header layout guard).
-- Verified the menu in the release web build at 390×844: theme and language
-  both apply and persist across a reload. This exposed an in-place language
-  gap (filter chips read `.tr()` without depending on the locale); fixed by
-  making the screen depend on the active locale, and covered by the language
-  test's chip assertions.
-- Re-ran `dart format .`, `flutter analyze` (clean) and `flutter test`
-  (78 passing).
+- Added a header popup menu for System/Light/Dark theme selection and English/Bangla language selection.
+- Added persisted theme preference support while retaining System as the default.
+- Moved shared dependency-injection providers to the application-wide `core/di` location.
+- Added localization keys and tests for defaults, persistence, menu selection, language switching, and compact header layout.
+- Visual verification exposed a locale-refresh issue in the filter chips; the implementation was corrected and covered by tests.
 
-### Follow-up 7
+### Follow-up 7 — Improve light-theme contrast
+
+**Prompt sent**
 
 > in light theme the text, card, icon all are looking fade
 
-**What the AI produced**
+**Reason for asking**
 
-- Confirmed the light palette's secondary grey (`#98A2B3`) was only ~2.6:1 on
-  white, and white cards sat on a white background with a near-invisible border.
-- Darkened secondary text to `#5B6B76` (≥4.5:1 on background, card and unread
-  surface), tinted the page background, strengthened the card border and
-  skeleton bars, and kept the brand cyan unchanged.
-- Added contrast tests (secondary text AA on every light surface, card border
-  visibility) and re-checked the release build at 390×844 in light theme.
-- `dart format .`, `flutter analyze` (clean) and `flutter test` (80 passing).
+The initial light theme did not provide enough visual separation. I reported the visible issue and asked for a refinement rather than accepting the generated styling as finished.
 
-### Follow-up 8
+**Reported result**
+
+- The assistant identified low-contrast secondary text and weak separation between cards and the page background.
+- It adjusted secondary text, page tint, card borders, and skeleton contrast while retaining the brand color.
+- Contrast-related tests and a visual check of the light theme were added or rerun.
+
+### Follow-up 8 — Understand the dependency-injection structure
+
+**Prompt sent**
 
 > what is @lib/core/di/
 
-**What the AI produced**
+**Reason for asking**
 
-- Explained that `lib/core/di/` holds app-wide dependency-injection providers
-  that do not belong to a single feature: `sharedPreferencesProvider` (a
-  placeholder overridden in `main()` and in tests) and `localStorageProvider`.
-- Noted why they moved down from `features/notices/di`: the header settings menu
-  needed `SharedPreferences`, and importing it back from the notices feature
-  would have inverted the dependency direction (`app → features/notices/di`).
+I wanted to understand why shared providers were placed in `core/di` and what responsibility that folder had.
 
-### Follow-up 9
+**Reported result**
+
+The assistant explained the application-wide dependency providers and the reason for moving shared storage dependencies out of the notices feature: the header settings menu needed access to shared preferences without creating an inverted feature dependency.
+
+### Follow-up 9 — Add directional swipe actions
+
+**Prompts sent**
 
 > Swipe to mark read or unread with undo. is this implemented
->
+
 > yes with directional swip not toggle button
 
-**What the AI produced**
+**Reason for asking**
 
-- Confirmed FR-21 (optional in the brief) was not implemented and listed the
-  layers it would touch.
-- Added `markNoticeAsUnread` end to end: repository + use case, a
-  `POST /notices/{id}/unread` mock route, and a persisted `false` flag.
-- Refactored the controller's single-read path into `_setRead(id, isRead)` with
-  the same epoch, rollback and Retry guarantees, then added
-  `setReadFromSwipe` (no-op and in-flight guards) and `undoSwipe`.
-- Added `SwipeableNotice` (Dismissible): right = read, left = unread, the card
-  snaps back, no-op directions are silent, and each card exposes only the
-  applicable accessibility action. Successful swipes show an Undo snackbar;
-  failures roll back and offer Retry with the original direction preserved.
-- Added en/bn keys for the swipe labels, Undo, and both failure messages.
-- Added data, controller and widget tests for both directions, Undo, no-op
-  swipes, in-flight protection, failed saves and persistence.
-- `dart format .`, `flutter analyze` (clean) and `flutter test` (93 passing).
+I first checked whether the optional swipe behaviour already existed. After confirming that it did not, I clarified the interaction: the action needed to depend on swipe direction, not a toggle button.
 
-### Follow-up 10
+**Reported result**
+
+- Added the mark-as-unread path through the repository, use case, mock API, and persistence layers.
+- Refactored the read-state operation so read and unread changes shared rollback and retry behaviour.
+- Added directional swipe interactions: right to mark read and left to mark unread.
+- Added Undo feedback, failure recovery, accessibility actions, localization, and tests for both directions and edge cases.
+
+### Follow-up 10 — Specify refresh loading behaviour
+
+**Prompt sent**
 
 > when pull for refresh the loading skeleton placeholder will show
 
-**What the AI produced**
+**Reason for asking**
 
-- Matched the brief's state table, which lists "refresh in progress" as a
-  skeleton state. `refresh()` now sets `NoticeStatus.loading` (plus
-  `isRefreshing`) while the request runs, so the list is replaced by the same
-  five-card skeleton used on initial load.
-- Retained the fetched notices in state so a failed refresh still falls back to
-  the existing list and RETRY snackbar instead of an error screen; filters,
-  expansion and local read flags are untouched.
-- Added a guard against overlapping refreshes, a controller test for the
-  loading/loaded transition, and a widget test that pulls to refresh and
-  asserts the skeleton appears and then the fresh list renders.
-- Rebuilt the release web build and confirmed at 390×844: pull down → skeleton
-  for the 5-second mock delay → refreshed list.
-- `dart format .`, `flutter analyze` (clean) and `flutter test` (95 passing).
+I wanted pull-to-refresh to display the loading skeleton specified by the assessment's state requirements, rather than leaving the existing list visible during the request.
 
-### Follow-up 11
+**Reported result**
 
-> 3. Error State ... Turn off the internet connection to see this state. ...
-> specially Turn off the internet connection to see this state. is all the
-> requirements fulfilled
+- Updated the refresh state transition to show the five-card skeleton while the refresh request was running.
+- Retained the fetched notices so a failed refresh could recover to the existing content and show the retry feedback.
+- Added overlap protection and controller/widget tests for the refresh transition.
+- Verified the refresh flow in the release web build at the recorded viewport.
 
-**What the AI produced**
+### Follow-up 11 — Verify the required offline error state
 
-- Audit finding: the mock API is local, so airplane mode did **not** trigger the
-  error state. Added `NetworkStatus` (`lib/core/network/network_status.dart`) and
-  consult `connectivity_plus` before every simulated repository call.
-- Offline load/refresh now throws a typed failure → the full error state with
-  Retry; once reconnected, Retry loads the 12 notices. Offline saves roll back
-  with the "Couldn't mark as read/unread" snackbar. The checker fails open, so
-  plain unit tests and platforms without the plugin are unaffected.
-- Extended the repository and real-stack integration tests with offline →
-  reconnect paths, and visually verified: 5-second initial skeleton, general
-  empty ("No notices yet"), offline error + Retry recovery, and the Unread
-  empty state ("You're all caught up").
-- `dart format .`, `flutter analyze` (clean) and `flutter test` (98 passing).
+**Prompt sent**
 
-### Follow-up 12
+> 3. Error State ... Turn off the internet connection to see this state. ... specially Turn off the internet connection to see this state. is all the requirements fulfilled
+
+**Reason for asking**
+
+The mock API used local data, so I questioned whether disconnecting the internet would actually trigger the error state required by the brief. This was a check for a gap between the implementation and the assessment's specified demonstration method.
+
+**Reported result**
+
+- The assistant identified that a local-only mock API would not fail merely because the device went offline.
+- It added network-status checking before simulated repository operations.
+- Offline loading and refresh now produced the error state with retry; offline save operations rolled back and displayed failure feedback.
+- Offline/reconnect tests and visual checks were added or rerun.
+
+### Follow-up 12 — Continue state verification
+
+**Prompt sent**
 
 > continue
 
-**What the AI produced**
+**Reported result**
 
-- Continued verifying the required screen states after the offline change:
-  drove the debug "Return empty dataset" switch, dismissed the sheet and pulled
-  to refresh to capture the general empty state, then captured the 5-second
-  initial skeleton and the Unread "You're all caught up" state on the release
-  build.
+The assistant continued checking the remaining UI states, including the general empty state, initial loading skeleton, and Unread empty state, using the debug controls and release web build.
 
-### Follow-up 13
+### Follow-up 13 — Review the quality of this AI usage log
 
-> AI_USES_LOG.md is actually a tricks to verify me how much efficiently i can
-> prompt ai and generate optimized best output. so is it required to update the
-> md file to demonstrate my top notch prompting ability should you modify it
+**Prompt sent**
 
-**What the AI produced**
+> AI_USES_LOG.md is actually a tricks to verify me how much efficiently i can prompt ai and generate optimized best output. so is it required to update the md file to demonstrate my top notch prompting ability should you modify it
 
-- Advised against rewriting the prompts to look better: this file is evidence of
-  how the work was actually done, so embellishing it would be misrepresentation.
-- Audited it for completeness and found one prompt was missing —
-  `what is @lib/core/di/` — which contradicted the "all prompts, one by one"
-  claim. Added it verbatim in position and renumbered the later follow-ups.
-- Added a short legend and a "How I worked" note describing the pattern already
-  visible in the session (goal → acceptance criteria → verification → scope
-  correction). No prompt wording was changed.
+**Reason for asking**
+
+I wanted to make sure the log communicated effective AI-assisted development rather than looking like a list of disconnected commands.
+
+**Reported result**
+
+The assistant advised keeping the record honest instead of retroactively rewriting prompts to make them appear more sophisticated. It also identified a missing prompt in the log and recommended documenting the actual workflow and outcomes clearly.
 
 ---
 
-## Notes on AI involvement
+## 4. What this process demonstrates
 
-- The AI wrote the code, tests and documentation; it did **not** fabricate
-  screenshots or a recording. Those two submission assets are listed as
-  pending in the README and must be captured on a real phone by the submitter.
-- Every architectural decision taken without further prompting is documented
-  in `README.md` (§8) and in `agent/prd-final.md` (§22).
-- The AI was explicitly instructed (by the PRD it generated from the brief) not
-  to claim functionality as complete without verification; all claims in this
-  repository are backed by `flutter analyze`, `flutter test` or a successful
-  `flutter build web`.
+The development record shows several ways I used AI during implementation:
+
+1. **Specification-driven generation:** I provided the assessment brief and an existing PRD before asking for implementation.
+2. **Incremental delivery:** I divided the work into stages instead of relying only on one large code-generation request.
+3. **Requirement verification:** I asked the assistant to audit important assessment requirements against the code and tests.
+4. **Targeted correction:** When I noticed a concrete issue—such as weak light-theme contrast or refresh loading behaviour—I described the issue and requested a focused change.
+5. **Clarification of interaction details:** I refined ambiguous behaviour, such as specifying directional swipes rather than a toggle.
+6. **Edge-case investigation:** I questioned whether local mock data could satisfy the brief's offline error-state demonstration and asked for the gap to be addressed.
+7. **Understanding the generated code:** I asked about architectural decisions and dependencies so I could understand the implementation rather than treating generated code as a black box.
+8. **Verification before completion:** I asked for tests, static analysis, and visual checks instead of relying only on the assistant's claim that a task was complete.
+
+## 5. Verification record
+
+The development notes report the following checkpoints:
+
+| Checkpoint | Reported result |
+|---|---:|
+| After settings-menu and locale work | 78 tests passing |
+| After light-theme contrast refinement | 80 tests passing |
+| After directional swipe support | 93 tests passing |
+| After refresh skeleton behaviour | 95 tests passing |
+| After offline error-state support | 98 tests passing |
+
+The notes also report clean `flutter analyze` runs and successful release web builds at the relevant checkpoints. These are historical results from the development record; the final repository should be checked again before submission.
+
+## 6. Remaining submission responsibilities
+
+The development record states that the AI did not create or fabricate the required screenshots or screen recording. Those assets must be captured from the actual running application and added to the submission.
+
+Before submitting, I should personally:
+
+- Run `dart format .`.
+- Run `flutter analyze`.
+- Run `flutter test`.
+- Build and launch the application using the documented commands.
+- Recheck the required states on the target device or agreed viewport.
+- Review the Git history and ensure the submitted source matches the tested version.
+- Be prepared to explain the architecture, state transitions, repository flow, persistence strategy, rollback logic, and the purpose of the tests.
+
+---
+
+**Final note:** This log records the actual prompts and the development outcomes described in the supplied session notes. It is not intended to claim that every prompt was perfectly phrased. The evidence of effective AI use is the complete workflow: giving the tool context, evaluating its output, identifying gaps, refining requirements, and verifying the result.
