@@ -193,7 +193,7 @@ dart --version
 Clone the repository:
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone <[REPOSITORY_URL](https://github.com/MuazRahman/campus_ping/tree/main)>
 cd campus_ping
 ```
 
