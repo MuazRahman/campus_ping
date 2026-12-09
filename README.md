@@ -102,7 +102,7 @@ The app includes a deterministic mock API, local read-state persistence, English
 
 ## Demo video
 
-**Screen recording:** [Watch the CampusPing demo](VIDEO_URL_HERE)
+**Screen recording:** [Watch the CampusPing demo](https://drive.google.com/file/d/1kmI9ixi9E5REXjS_9o6bmhCaCvprmy75/view?usp=sharing)
 
 > Replace `VIDEO_URL_HERE` with the shareable URL of the approximately 30-second screen recording. Ensure the link permission allows the reviewer to view it.
 
