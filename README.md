@@ -70,19 +70,31 @@ The app includes a deterministic mock API, local read-state persistence, English
 | ![Loading skeleton](screenshots/03-loading-skeleton.png) | ![Save failure snackbar](screenshots/04-save-failure.png) |
 | `screenshots/03-loading-skeleton.png` | `screenshots/04-save-failure.png` |
 
-### Empty and error states
+### Swipe to mark read or unread
 
-| General empty state | Error state | Unread empty state |
-|---|---|---|
-| ![General empty state](screenshots/05-general-empty.png) | ![Error state](screenshots/06-error-state.png) | ![Unread empty state](screenshots/07-unread-empty.png) |
-| `screenshots/05-general-empty.png` | `screenshots/06-error-state.png` | `screenshots/07-unread-empty.png` |
+| Mark Read state | Mark Unread state |
+|---|---|
+| ![Error state](screenshots/05-read-state.png) | ![Unread empty state](screenshots/06-unread-state.png) |
+| `screenshots/05-read-state.png` | `screenshots/06-unread-state.png` |### Empty and error states
 
-### Themes and localization
+ Error state | Unread empty state |
+|---|---|
+| ![Error state](screenshots/07-error-state.png) | ![Unread empty state](screenshots/08-unread-empty.png) |
+| `screenshots/07-error-state.png` | `screenshots/08-unread-empty.png` |
 
-| Light theme | Dark theme | Bangla interface |
-|---|---|---|
-| ![Light theme](screenshots/08-light-theme.png) | ![Dark theme](screenshots/09-dark-theme.png) | ![Bangla interface](screenshots/10-bangla.png) |
-| `screenshots/08-light-theme.png` | `screenshots/09-dark-theme.png` | `screenshots/10-bangla.png` |
+### Themes 
+
+| Light theme | Dark theme |
+|---|---|
+| ![Light theme](screenshots/09-light-theme.png) | ![Dark theme](screenshots/10-dark-theme.png) |
+| `screenshots/09-light-theme.png` | `screenshots/10-dark-theme.png` |
+
+### Localization
+
+| Bangla interface |
+|---|---|
+| ![Bangla interface](screenshots/11-bangla.png) | ![Settings](screenshots/12-settings.png) |
+| `screenshots/11-bangla.png` | `screenshots/12-settings.png` |
 
 ---
 
