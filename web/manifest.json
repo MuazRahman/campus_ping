@@ -1,11 +1,11 @@
 {
-    "name": "campus_ping",
-    "short_name": "campus_ping",
+    "name": "CampusPing",
+    "short_name": "CampusPing",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "CampusPing - student notice board",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
